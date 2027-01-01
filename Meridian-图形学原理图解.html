@@ -1,0 +1,2934 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>折光天文台 · MERIDIAN 4D — 计算机图形学实现原理图解</title>
+<style>
+:root{
+  --bg:#091215;
+  --bg2:#0e1b20;
+  --panel:#112228;
+  --panel-alt:#0d191e;
+  --ink:#f2ead8;
+  --ink-soft:#b9c7c3;
+  --ink-dim:#7e9591;
+  --gold:#ebb762;
+  --gold-bright:#ffe3a8;
+  --amber:#e07b39;
+  --cyan:#64ddf5;
+  --teal:#276b68;
+  --danger:#f06d5b;
+  --ok:#6de0a8;
+  --rule:rgba(235,183,98,0.2);
+  --rule-strong:rgba(235,183,98,0.44);
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",Georgia,serif;
+  --sans:"PingFang SC","Microsoft YaHei UI","Hiragino Sans GB",sans-serif;
+  --mono:"Cascadia Code","JetBrains Mono",Consolas,"Courier New",monospace;
+  --radius:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;background:var(--bg);color:var(--ink)}
+body{
+  margin:0;
+  font:15px/1.75 var(--sans);
+  background:
+    radial-gradient(ellipse 75% 42% at 78% 8%, rgba(235,183,98,0.11), transparent 65%),
+    radial-gradient(ellipse 65% 45% at 15% 45%, rgba(40,120,125,0.12), transparent 70%),
+    radial-gradient(ellipse 70% 45% at 85% 88%, rgba(72,188,225,0.09), transparent 68%),
+    var(--bg);
+  color:var(--ink);
+  overflow-x:hidden;
+}
+a{color:var(--gold-bright);text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre{font-family:var(--mono)}
+code{
+  font-size:0.88em;
+  background:rgba(235,183,98,0.1);
+  border:1px solid rgba(235,183,98,0.18);
+  color:var(--gold-bright);
+  padding:1px 6px;
+  border-radius:5px;
+}
+pre{
+  margin:14px 0;
+  padding:14px 16px;
+  background:#071013;
+  border:1px solid rgba(100,221,245,0.18);
+  border-radius:12px;
+  overflow-x:auto;
+  font-size:12.5px;
+  line-height:1.65;
+  color:#d8ecea;
+}
+pre .kw{color:#ebb762}
+pre .fn{color:#64ddf5}
+pre .cm{color:#6e8886;font-style:italic}
+pre .num{color:#ff9f76}
+
+/* Topbar */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  background:rgba(9,18,21,0.82);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--rule);
+}
+.topbar-inner{
+  max-width:1320px;margin:0 auto;padding:12px clamp(18px,4vw,42px);
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+}
+.brand{display:flex;align-items:center;gap:11px;white-space:nowrap}
+.brand svg{width:30px;height:30px;color:var(--gold);flex-shrink:0}
+.brand-title{font:600 15px/1.2 var(--serif);letter-spacing:0.12em;color:var(--gold-bright)}
+.brand-sub{font:10px/1.2 Georgia,serif;letter-spacing:0.24em;color:var(--ink-dim);text-transform:uppercase}
+.nav-links{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.nav-links a{
+  font-size:13px;color:var(--ink-soft);padding:6px 12px;border-radius:999px;
+  transition:background .2s,color .2s;
+}
+.nav-links a:hover,.nav-links a.active{
+  background:rgba(235,183,98,0.14);color:var(--gold-bright);text-decoration:none;
+}
+.open-game{
+  font-size:12.5px;font-weight:600;letter-spacing:0.06em;
+  padding:7px 14px;border-radius:999px;white-space:nowrap;
+  background:linear-gradient(135deg,#ebb762,#cf893b);
+  color:#0a1417;border:none;cursor:pointer;
+  box-shadow:0 4px 16px rgba(235,183,98,0.22);
+}
+.open-game:hover{filter:brightness(1.08);text-decoration:none}
+.progress-bar{height:2px;background:transparent;position:relative}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--amber),var(--gold),var(--cyan))}
+
+/* Layout container */
+.wrap{max-width:1320px;margin:0 auto;padding:0 clamp(18px,4vw,42px)}
+
+/* Hero */
+.hero{
+  position:relative;
+  padding:clamp(42px,6vw,78px) 0 clamp(40px,5vw,66px);
+  border-bottom:1px solid var(--rule);
+}
+.hero-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1.04fr) minmax(0,1.08fr);
+  gap:clamp(28px,4vw,56px);
+  align-items:center;
+}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:10px;
+  font:600 12px/1 var(--mono);letter-spacing:0.22em;text-transform:uppercase;
+  color:var(--gold);
+}
+.eyebrow::before{content:"";width:28px;height:1px;background:var(--gold)}
+.hero h1{
+  font:600 clamp(26px,2.9vw,42px)/1.24 var(--serif);
+  letter-spacing:0.03em;margin:16px 0 18px;
+  color:#fff8e8;
+}
+.hero h1 span{
+  background:linear-gradient(95deg,var(--gold-bright) 10%,var(--gold) 52%,var(--cyan) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero-lead{
+  font-size:16px;line-height:1.85;color:var(--ink-soft);margin:0 0 22px;max-width:56ch;
+}
+.formula-pill{
+  display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:12px 18px;border-radius:12px;
+  background:rgba(17,34,40,0.85);
+  border:1px solid var(--rule-strong);
+  margin-bottom:24px;
+}
+.formula-math{font:600 17px/1.2 Georgia,serif;color:var(--gold-bright);letter-spacing:0.04em}
+.formula-note{font-size:12.5px;color:var(--ink-dim)}
+.stats-row{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
+}
+.stat{
+  background:rgba(17,34,40,0.68);border:1px solid var(--rule);border-radius:12px;
+  padding:12px 13px;
+}
+.stat strong{display:block;font:600 22px/1.15 var(--mono);color:var(--gold-bright)}
+.stat span{display:block;font-size:12px;color:var(--ink-dim);margin-top:4px}
+
+.hero-visual{display:flex;flex-direction:column;gap:14px}
+.frame-card{
+  position:relative;border-radius:18px;overflow:hidden;
+  border:1px solid var(--rule-strong);
+  background:#071013;
+  box-shadow:0 24px 70px rgba(0,0,0,0.55);
+}
+.frame-card img{display:block;width:100%;height:auto}
+.frame-badge{
+  position:absolute;top:12px;left:12px;
+  padding:5px 12px;border-radius:999px;
+  background:rgba(9,18,21,0.78);backdrop-filter:blur(8px);
+  border:1px solid rgba(235,183,98,0.4);
+  font:12px/1.2 var(--mono);color:var(--gold-bright);
+}
+.frame-caption{
+  padding:10px 14px;background:rgba(12,24,28,0.94);
+  border-top:1px solid var(--rule);
+  font-size:12.5px;color:var(--ink-soft);
+  display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+
+/* Section styling */
+section.chapter{
+  padding:clamp(54px,7vw,92px) 0;
+  border-bottom:1px solid var(--rule);
+}
+.chapter-head{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);
+  gap:24px;align-items:end;margin-bottom:30px;
+}
+.ch-num{
+  font:italic 14px/1 Georgia,serif;letter-spacing:0.22em;color:var(--gold);
+  text-transform:uppercase;margin-bottom:10px;display:block;
+}
+.chapter-head h2{
+  font:600 clamp(25px,2.8vw,38px)/1.28 var(--serif);margin:0;color:#fff8e9;
+}
+.chapter-head p{margin:0;color:var(--ink-soft);font-size:15.5px;line-height:1.82}
+
+/* Interactive Lab Card */
+.lab-card{
+  background:linear-gradient(180deg,rgba(19,37,43,0.92),rgba(11,22,26,0.96));
+  border:1px solid var(--rule-strong);
+  border-radius:20px;
+  overflow:hidden;
+  box-shadow:0 22px 60px rgba(0,0,0,0.42);
+}
+.lab-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding:13px 20px;
+  background:rgba(8,16,19,0.75);
+  border-bottom:1px solid var(--rule);
+}
+.lab-title{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--gold-bright);font-size:14px}
+.lab-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.lab-tag{font:12px var(--mono);color:var(--cyan);opacity:0.9}
+.lab-body{padding:20px}
+
+.split-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch}
+.split-aside{display:grid;grid-template-columns:1.25fr 0.95fr;gap:20px;align-items:stretch}
+.canvas-box{
+  position:relative;border-radius:14px;overflow:hidden;
+  background:#071114;border:1px solid rgba(235,183,98,0.2);
+}
+.canvas-box canvas{display:block;width:100%;height:100%}
+.canvas-label{
+  position:absolute;top:10px;left:12px;z-index:2;
+  font:11.5px var(--mono);color:var(--gold-bright);
+  background:rgba(7,17,20,0.76);padding:4px 9px;border-radius:8px;
+  border:1px solid rgba(235,183,98,0.25);pointer-events:none;
+}
+.canvas-sub{
+  position:absolute;bottom:10px;right:12px;z-index:2;
+  font:11.5px var(--mono);color:var(--ink-soft);
+  background:rgba(7,17,20,0.76);padding:4px 9px;border-radius:8px;pointer-events:none;
+}
+
+/* Controls */
+.controls{
+  display:flex;flex-wrap:wrap;align-items:center;gap:12px;
+  margin-top:16px;padding-top:16px;border-top:1px solid var(--rule);
+}
+.ctrl-group{display:flex;align-items:center;gap:10px;flex:1;min-width:220px}
+.ctrl-group label{font-size:13px;color:var(--ink-soft);white-space:nowrap}
+.ctrl-val{font:600 13px var(--mono);color:var(--gold-bright);min-width:62px;text-align:right}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;flex:1;height:6px;border-radius:999px;
+  background:linear-gradient(90deg,var(--amber),var(--gold) 50%,var(--cyan));
+  outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--gold-bright);border:2px solid #091215;
+  box-shadow:0 0 10px rgba(255,227,168,0.55);
+}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{
+  padding:7px 14px;border-radius:999px;font-size:13px;font-family:var(--sans);
+  background:rgba(235,183,98,0.09);color:var(--ink);
+  border:1px solid rgba(235,183,98,0.3);cursor:pointer;
+  transition:all .18s;
+}
+.btn:hover{background:rgba(235,183,98,0.2);color:#fff;border-color:var(--gold)}
+.btn.active{background:var(--gold);color:#091215;border-color:var(--gold);font-weight:600}
+.btn.cyan{border-color:rgba(100,221,245,0.35);background:rgba(100,221,245,0.1)}
+.btn.cyan.active{background:var(--cyan);color:#071216;border-color:var(--cyan)}
+
+/* Callout / Explanation grid */
+.callout-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px;
+}
+.info-card{
+  background:rgba(14,27,32,0.82);border:1px solid var(--rule);border-radius:14px;
+  padding:18px 20px;
+}
+.info-card h3{
+  font:600 16px/1.35 var(--serif);color:var(--gold-bright);margin:0 0 8px;
+}
+.info-card p{margin:0;font-size:14px;color:var(--ink-soft);line-height:1.75}
+
+/* Matrix Display */
+.matrix-panel{
+  background:#071114;border:1px solid rgba(235,183,98,0.24);border-radius:14px;
+  padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;
+}
+.matrix-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
+  font-family:var(--mono);font-size:12.5px;
+}
+.m-head{
+  text-align:center;font-size:11px;padding:4px 0;border-radius:6px;
+  color:var(--cyan);background:rgba(100,221,245,0.08);
+}
+.m-head.normal-col{color:var(--gold-bright);background:rgba(235,183,98,0.18);font-weight:700}
+.m-cell{
+  text-align:center;padding:7px 4px;border-radius:6px;
+  background:rgba(255,255,255,0.03);color:#d7e7e4;
+  border:1px solid rgba(255,255,255,0.05);
+}
+.m-cell.normal-col{
+  background:rgba(235,183,98,0.12);color:var(--gold-bright);
+  border-color:rgba(235,183,98,0.34);font-weight:600;
+}
+.plane-sliders{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;
+}
+.plane-row{
+  display:flex;align-items:center;gap:8px;
+  background:rgba(255,255,255,0.025);padding:7px 10px;border-radius:10px;
+  border:1px solid rgba(255,255,255,0.06);
+}
+.plane-row.w-plane{border-color:rgba(235,183,98,0.28)}
+.plane-row.in-plane{border-color:rgba(100,221,245,0.25)}
+.plane-badge{
+  font:700 12px var(--mono);min-width:28px;text-align:center;
+  padding:2px 5px;border-radius:5px;
+}
+.w-plane .plane-badge{background:rgba(235,183,98,0.2);color:var(--gold-bright)}
+.in-plane .plane-badge{background:rgba(100,221,245,0.18);color:var(--cyan)}
+.plane-row input{min-width:70px}
+.plane-deg{font:12px var(--mono);min-width:38px;text-align:right;color:var(--ink-soft)}
+
+/* Tabs for Chapter 3 */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tab-btn{
+  padding:10px 18px;border-radius:12px;font-size:14px;font-weight:600;
+  background:rgba(17,34,40,0.75);color:var(--ink-soft);
+  border:1px solid var(--rule);cursor:pointer;transition:all .18s;
+}
+.tab-btn:hover{border-color:var(--gold);color:var(--gold-bright)}
+.tab-btn.active{
+  background:linear-gradient(135deg,rgba(235,183,98,0.22),rgba(100,221,245,0.12));
+  border-color:var(--gold);color:var(--gold-bright);
+}
+.tab-pane{display:none}
+.tab-pane.active{display:block}
+
+/* Comparison Table */
+.table-wrap{overflow-x:auto;margin-top:22px;border-radius:14px;border:1px solid var(--rule)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;background:rgba(11,22,26,0.9)}
+th,td{padding:13px 15px;text-align:left;border-bottom:1px solid rgba(235,183,98,0.13);vertical-align:top}
+th{background:rgba(235,183,98,0.1);color:var(--gold-bright);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td strong{color:#fff6e2}
+
+/* Pipeline stepper */
+.pipeline-track{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px;
+}
+.pass-node{
+  text-align:left;padding:14px;border-radius:14px;cursor:pointer;
+  background:rgba(14,28,33,0.85);border:1px solid var(--rule);
+  color:var(--ink-soft);transition:all .2s;position:relative;
+}
+.pass-node:hover{border-color:var(--gold);transform:translateY(-2px)}
+.pass-node.active{
+  background:linear-gradient(160deg,rgba(235,183,98,0.2),rgba(14,28,33,0.95));
+  border-color:var(--gold);color:var(--ink);
+  box-shadow:0 10px 28px rgba(235,183,98,0.14);
+}
+.pass-idx{font:700 11px var(--mono);color:var(--gold);letter-spacing:0.12em}
+.pass-name{font:600 15px/1.3 var(--serif);color:#fff8e8;margin:5px 0 4px}
+.pass-out{font:11.5px var(--mono);color:var(--cyan)}
+.pass-detail{
+  display:grid;grid-template-columns:1.1fr 0.9fr;gap:18px;align-items:start;
+  background:#081216;border:1px solid var(--rule);border-radius:14px;padding:18px 20px;
+}
+
+/* 4-card graphics techniques */
+.tech-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:22px}
+.tech-card{
+  background:rgba(14,27,32,0.85);border:1px solid var(--rule);border-radius:14px;padding:20px;
+}
+.tech-card .badge{
+  display:inline-block;font:11px var(--mono);letter-spacing:0.08em;
+  color:var(--cyan);background:rgba(100,221,245,0.1);border:1px solid rgba(100,221,245,0.25);
+  padding:2px 8px;border-radius:999px;margin-bottom:8px;
+}
+.tech-card h3{font:600 17px var(--serif);color:var(--gold-bright);margin:0 0 8px}
+.tech-card p{margin:0 0 10px;font-size:14px;color:var(--ink-soft)}
+.channel-bars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.ch-bar{padding:8px 10px;border-radius:8px;font-size:12px;border:1px solid rgba(255,255,255,0.08)}
+.ch-r{background:rgba(240,109,91,0.14);border-color:rgba(240,109,91,0.35);color:#ffb3a7}
+.ch-g{background:rgba(235,183,98,0.14);border-color:rgba(235,183,98,0.35);color:#ffe1a8}
+.ch-b{background:rgba(100,221,245,0.14);border-color:rgba(100,221,245,0.35);color:#b5f0ff}
+
+/* Source map */
+.src-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.src-item{
+  background:rgba(13,25,30,0.85);border:1px solid var(--rule);border-radius:12px;padding:14px 16px;
+}
+.src-item code{display:inline-block;margin-bottom:6px;font-size:12.5px}
+.src-item p{margin:0;font-size:13px;color:var(--ink-soft);line-height:1.65}
+
+.status-banner{
+  padding:10px 14px;border-radius:10px;font-size:13px;line-height:1.65;margin-top:12px;
+  display:block;
+}
+.status-ok{background:rgba(109,224,168,0.11);border:1px solid rgba(109,224,168,0.35);color:#aef2cf}
+.status-warn{background:rgba(240,109,91,0.14);border:1px solid rgba(240,109,91,0.45);color:#ffc0b7}
+
+footer{
+  padding:36px 0 54px;text-align:center;color:var(--ink-dim);font-size:13px;
+}
+
+@media (max-width:980px){
+  .hero-grid,.chapter-head,.split-2,.split-aside,.pass-detail,.tech-grid{grid-template-columns:1fr}
+  .callout-grid,.src-grid{grid-template-columns:1fr}
+  .pipeline-track{grid-template-columns:repeat(2,1fr)}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:640px){
+  .nav-links{display:none}
+  .plane-sliders{grid-template-columns:1fr}
+  .pipeline-track{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="18" cy="18" r="14" stroke-opacity="0.45"/>
+        <polygon points="18,4 30,18 18,32 6,18"/>
+        <polygon points="18,9 25,18 18,27 11,18" stroke="#64ddf5"/>
+        <circle cx="18" cy="18" r="2.2" fill="currentColor"/>
+      </svg>
+      <div>
+        <div class="brand-title">折光天文台 · 图形学原理图解</div>
+        <div class="brand-sub">MERIDIAN 4D · COMPUTER GRAPHICS MONOGRAPH</div>
+      </div>
+    </div>
+    <nav class="nav-links">
+      <a href="#ch1">01 平面直觉</a>
+      <a href="#ch4d3d" style="color:var(--gold-bright)">★ 4D→3D 立体实验</a>
+      <a href="#ch2">02 SO(4)旋转</a>
+      <a href="#ch3">03 三大求交</a>
+      <a href="#ch4">04 渲染管线</a>
+      <a href="#ch5">05 源码地图</a>
+    </nav>
+    <a class="open-game" href="./Meridian.html" title="打开原版实时 4D 游戏">进入 Meridian 4D ↗</a>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">4D REAL-TIME SLICING · WEBGL2 GRAPHICS</div>
+      <h1>不是在播变形动画，<br>而是<span>用三维切刀剖开四维空间</span></h1>
+      <p class="hero-lead">
+        当你滑动 <code>W</code> 轴，圆窗变成拱门、再分裂为左右双门；当你旋转 <code>XW</code>，太阳与极光同时出现在同一帧画面里。
+        本页直接拆解 <code>src/</code> 的真实数学与着色器代码，配合 <b>5 个可拖动交互实验</b>，带你从底层图形学彻底看懂它的实现原理。
+      </p>
+      <div class="formula-pill">
+        <span class="formula-math">N · ( X − P ) = 0</span>
+        <span class="formula-note">四维超平面切片方程：满足此式的 4D 点 X 投影到当前 3D 视野</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat"><strong>SO(4)</strong><span>6 平面正交旋转</span></div>
+        <div class="stat"><strong>3 套</strong><span>分层几何求交策略</span></div>
+        <div class="stat"><strong>5 Pass</strong><span>HDR + 体积光管线</span></div>
+        <div class="stat"><strong>22 层</strong><span>W 轴四面体建筑轮廓</span></div>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="frame-card">
+        <span class="frame-badge">实景渲染 · W = 0.00 (Meridian-Preview.jpg)</span>
+        <img src="./Meridian-Preview.jpg" alt="Meridian 4D 实景预览">
+        <div class="frame-caption">
+          <span>PBR 黄铜与木纹 + 丁达尔体积光 + 实时超立方体星核切片</span>
+          <code>view.js · shaders.js</code>
+        </div>
+      </div>
+      <div class="frame-card">
+        <span class="frame-badge">同一机位不同 W 切片 · Meridian-Sections.jpg</span>
+        <img src="./Meridian-Sections.jpg" alt="中门、圆窗、双门三种截面对比">
+        <div class="frame-caption">
+          <span>左：W = −1.64 中门 ｜ 中：W = 0.00 圆窗 ｜ 右：W = +1.64 双门</span>
+          <code>structure.js</code>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHAPTER 1 -->
+<section class="chapter" id="ch1">
+  <div class="wrap">
+    <div class="chapter-head">
+      <div>
+        <span class="ch-num">CHAPTER 01 · DIMENSIONAL INTUITION</span>
+        <h2>降维直觉：就像医院的 CT 扫描，只是全部加了一维</h2>
+      </div>
+      <p>
+        普通 3D 游戏把 <b>3D 世界拍成 2D 照片</b>；Meridian 先用一把 <b>3D 超平面切刀</b>去切静止的 <b>4D 建筑</b>，切出一个 3D 横截面，再由普通透视相机渲染。
+        下面这个实验直接运行了源码 <code>structure.js</code> 里一模一样的<b>超椭圆公式</b>，拖动 <code>W</code> 滑块观察前墙为什么会“变形”与“开合”。
+      </p>
+    </div>
+
+    <div class="lab-card">
+      <div class="lab-bar">
+        <div class="lab-title"><span class="lab-dot"></span>交互实验 1：四维建筑沿 W 轴的实时剖面（还原 structure.js）</div>
+        <div class="lab-tag">|x/a|^p + |y/b|^p = 1 · 超椭圆轮廓</div>
+      </div>
+      <div class="lab-body">
+        <div class="split-2">
+          <div class="canvas-box" style="aspect-ratio:16/10">
+            <span class="canvas-label">俯视/展开视图：4D 前墙沿 W 轴的“管道形状”</span>
+            <canvas id="c1Pipe"></canvas>
+            <span class="canvas-sub">拖动下方滑块或直接在图上左右拖动金线</span>
+          </div>
+          <div class="canvas-box" style="aspect-ratio:16/10">
+            <span class="canvas-label">当前切片结果：你在 3D 房间里看到的前墙截面</span>
+            <canvas id="c1Wall"></canvas>
+            <span class="canvas-sub" id="c1WalkHint">检查通行状态…</span>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="ctrl-group">
+            <label for="wSlider">切片位置 W</label>
+            <input id="wSlider" type="range" min="-2.55" max="2.55" step="0.01" value="0">
+            <span class="ctrl-val" id="wVal">W = 0.00</span>
+          </div>
+          <div class="btn-row">
+            <button class="btn" data-w="-1.64">7 · 中门 (−1.64)</button>
+            <button class="btn active" data-w="0">8 · 圆窗 (0.00)</button>
+            <button class="btn" data-w="1.64">9 · 双门 (+1.64)</button>
+            <button class="btn cyan" id="wAutoBtn">▶ 自动扫描 W</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout-grid">
+      <div class="info-card">
+        <h3>1. 建筑是静止的 4D 几何体</h3>
+        <p>在 <code>structure.js</code> 里，整栋天文台在 <code>levels</code> 的 22 个固定 W 坐标上定义了宽度、高度和洞口参数，和相机朝向、时间完全无关。</p>
+      </div>
+      <div class="info-card">
+        <h3>2. 超椭圆让圆窗平滑变拱门</h3>
+        <p>代码用指数 <code>p = 2 ~ 4.4</code> 的超椭圆公式控制门窗。<code>p=2</code> 是标准圆窗；随着底沿贴近地面，<code>p</code> 增大，圆弧自动绷直变成方正的门框。</p>
+      </div>
+      <div class="info-card">
+        <h3>3. 视觉与碰撞共享一套参数</h3>
+        <p>渲染墙体的洞口和判断玩家能不能穿墙的 <code>opening(p, y)</code> 调用的是同一个函数，因此眼睛看到门开了，脚下就一定能走过去。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHAPTER 1.5: TRUE 4D -> 3D VOLUMETRIC SLICING LAB -->
+<section class="chapter" id="ch4d3d">
+  <div class="wrap">
+    <div class="chapter-head">
+      <div>
+        <span class="ch-num">INTERACTIVE LAB · TRUE 4D → 3D PROJECTION &amp; SLICING</span>
+        <h2>更直观的 4D → 3D：把四维实体实时切成可 360° 旋转的 3D 雕塑</h2>
+      </div>
+      <p>
+        上面的前墙剖面看起来仍像 2D 图案变化；下面这个 <b>WebGL2 实时三维实验室</b> 真正运行了四维 <b>Marching Tetrahedra</b> 算法：
+        左侧展示<b>四维物体在 (X, Z, W) 中的整体轮廓与切刀倾角</b>，右侧实时生成<b>带厚度、光影和深度的 3D 实体</b>——你可以<b>用鼠标左键拖拽 360° 环绕观察</b>！
+      </p>
+    </div>
+
+    <div class="tabs" id="volModelTabs" style="margin-bottom:16px">
+      <button class="tab-btn active" data-vol="torus">① 4D 环面：双球 ↔ 3D 甜甜圈（最震撼）</button>
+      <button class="tab-btn" data-vol="room">② Meridian 立体四维建筑（真实四面体剖分）</button>
+      <button class="tab-btn" data-vol="branch">③ 4D 分叉管道：1 个 3D 球裂变 2 个</button>
+      <button class="tab-btn" data-vol="sphere">④ 4D 超球体：“四维橙子”</button>
+    </div>
+
+    <div class="lab-card">
+      <div class="lab-bar">
+        <div class="lab-title"><span class="lab-dot"></span>WebGL2 实时 4D → 3D 立体切片工作台（右键/左键拖拽右侧旋转 3D 实体）</div>
+        <div class="lab-tag" id="volFormulaTag">F(x,y,z,w) = √((√(z²+w²)−0.92)² + x² + y²) − 0.42</div>
+      </div>
+      <div class="lab-body">
+        <div class="split-aside" style="grid-template-columns:0.92fr 1.38fr">
+          <div class="canvas-box" style="min-height:420px">
+            <span class="canvas-label">4D 宏观俯视 (X-Z-W 空间) + 实时切片超平面</span>
+            <canvas id="cVol4D"></canvas>
+            <span class="canvas-sub" id="vol4DNote">亮金高亮区 = 超平面实时切出的截面（补上 Y 轴即右图 3D 实体）</span>
+          </div>
+          <div class="canvas-box" style="min-height:420px;cursor:grab" id="vol3DBox">
+            <span class="canvas-label">实时切出的 3D 立体对象（拖拽 360° 旋转 · 滚轮缩放）</span>
+            <canvas id="cVol3D"></canvas>
+            <span class="canvas-sub" id="vol3DStat">WebGL2 初始化中…</span>
+          </div>
+        </div>
+
+        <div id="volExplain" class="status-banner status-ok" style="margin-top:14px">
+          <b>观察指南：</b>当前 <code>XW = 0°</code>，切刀水平穿过 4D 环面，你在 3D 空间里看到的是<b>两颗悬浮的实心 3D 球</b>；点击下方「<b>一键转到 XW = 90°</b>」，同一个 4D 物体会立刻融合变成一个完整的 <b>3D 甜甜圈</b>！
+        </div>
+
+        <div class="controls">
+          <div class="ctrl-group">
+            <label for="volW">切刀平移 (Offset / W)</label>
+            <input id="volW" type="range" min="-1.5" max="1.5" step="0.01" value="0">
+            <span class="ctrl-val" id="volWVal">+0.00</span>
+          </div>
+          <div class="ctrl-group">
+            <label for="volXW">XW 倾角（左右跨 W）</label>
+            <input id="volXW" type="range" min="-90" max="90" step="1" value="0">
+            <span class="ctrl-val" id="volXWVal">0°</span>
+          </div>
+          <div class="ctrl-group">
+            <label for="volYW">YW 倾角（上下跨 W）</label>
+            <input id="volYW" type="range" min="-90" max="90" step="1" value="0">
+            <span class="ctrl-val" id="volYWVal">0°</span>
+          </div>
+        </div>
+
+        <div class="controls" style="margin-top:10px;padding-top:12px">
+          <div class="btn-row" id="volPresets"></div>
+          <div class="btn-row" style="margin-left:auto">
+            <button class="btn cyan active" id="volColorWBtn">按 W 坐标着色</button>
+            <button class="btn" id="volWireBtn">显示四面体线框</button>
+            <button class="btn active" id="volSpinBtn">自动缓转 3D</button>
+            <button class="btn cyan" id="volScanBtn">▶ 自动扫描 W</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHAPTER 2 -->
+<section class="chapter" id="ch2">
+  <div class="wrap">
+    <div class="chapter-head">
+      <div>
+        <span class="ch-num">CHAPTER 02 · 4D CAMERA &amp; SO(4) FRAME</span>
+        <h2>四维旋转的本质：不是绕一根轴，而是在 6 个平面里旋转</h2>
+      </div>
+      <p>
+        在 3D 里，旋转有 3 个自由度（XY/XZ/YZ）；到了 4D，四个坐标轴两两配对有 <b>C(4,2) = 6 个旋转平面</b>。
+        源码 <code>space.js</code> 按固定顺序把 6 个 Givens 旋转矩阵右乘，得到 4×4 正交标架 <code>frame4</code>。
+        <b>试着分别拖动金色滑块（含 W）和青色滑块（不含 W）</b>，观察右侧矩阵第 4 列（切片法向 <code>N</code>）的变化！
+      </p>
+    </div>
+
+    <div class="lab-card">
+      <div class="lab-bar">
+        <div class="lab-title"><span class="lab-dot"></span>交互实验 2：SO(4) 正交标架矩阵与超立方体实时切片（还原 space.js）</div>
+        <div class="lab-tag">frame(rot) · cutCube()</div>
+      </div>
+      <div class="lab-body">
+        <div class="split-aside">
+          <div class="canvas-box" style="min-height:360px">
+            <span class="canvas-label">4D 超立方体投影（线框） + 当前超平面切出的 3D 多面体（实心）</span>
+            <canvas id="c2Cube"></canvas>
+            <span class="canvas-sub" id="c2PolyStat">交点统计…</span>
+          </div>
+
+          <div class="matrix-panel">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                <span style="font-size:13px;font-weight:600;color:var(--gold-bright)">实时 4×4 正交标架 frame4</span>
+                <span style="font:11.5px var(--mono);color:var(--ink-dim)">右乘顺序: XW→YW→ZW→XY→XZ→YZ</span>
+              </div>
+              <div class="matrix-grid" id="matrixGrid"></div>
+              <div id="normalNote" class="status-banner status-ok" style="margin-top:10px;font-size:12px">
+                观察：拖动青色 XY/XZ/YZ 时，金色法向列 N 完全不变！它们只改变切片内部视角。
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size:12px;color:var(--ink-dim);margin-bottom:8px">
+                <span style="color:var(--gold-bright)">■ 含 W 平面（改变切片法向 N）</span> &nbsp;&nbsp;
+                <span style="color:var(--cyan)">■ 纯 3D 平面（仅片内旋转）</span>
+              </div>
+              <div class="plane-sliders" id="planeSliders"></div>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn" id="rReset">全部归零</button>
+              <button class="btn" id="rBlend">六面叠加</button>
+              <button class="btn cyan" id="rPair">▶ 双旋转 (XW + YZ)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHAPTER 3 -->
+<section class="chapter" id="ch3">
+  <div class="wrap">
+    <div class="chapter-head">
+      <div>
+        <span class="ch-num">CHAPTER 03 · THREE SLICING ALGORITHMS</span>
+        <h2>最精妙的工程取舍：为什么同一场景用了“三种”求交算法？</h2>
+      </div>
+      <p>
+        如果把全场景的树叶、书本、望远镜都做成四维四面体网格，CPU 根本算不过来；如果全用 GPU 近似，又无法做出墙体门洞的真实四维形变，且转到 90° 会除以零崩溃。
+        Meridian 把物体拆成三层，各自祭出最合适的图形学武器：
+      </p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tabA">方案 A · 建筑本体：Marching Tetrahedra (cells.js)</button>
+      <button class="tab-btn" data-tab="tabB">方案 B · 家具树木：GPU 隐式解算 + 奇异点切换 (shaders.js + prism.js)</button>
+      <button class="tab-btn" data-tab="tabC">方案 C · 星核 &amp; 架构总对比</button>
+    </div>
+
+    <!-- TAB A -->
+    <div class="tab-pane active" id="tabA">
+      <div class="lab-card">
+        <div class="lab-bar">
+          <div class="lab-title"><span class="lab-dot"></span>交互实验 3A：单个四面体的超平面查表切片（Marching Tetrahedra）</div>
+          <div class="lab-tag">cells.js · 16 种顶点符号查表 patterns[bits]</div>
+        </div>
+        <div class="lab-body">
+          <div class="split-aside">
+            <div class="canvas-box" style="min-height:350px">
+              <span class="canvas-label">四面体 4 顶点正负号 → 边线性插值 → 输出 0 / 1 / 2 个三角形</span>
+              <canvas id="c3Tet"></canvas>
+              <span class="canvas-sub">可左右拖动画面旋转观察角度</span>
+            </div>
+            <div class="matrix-panel">
+              <div>
+                <h3 style="margin:0 0 8px;font:600 17px var(--serif);color:var(--gold-bright)">为什么建筑边界是“四面体”？</h3>
+                <p style="margin:0 0 12px;font-size:13.5px;color:var(--ink-soft)">
+                  3D 实体的外壳是 2D <b>三角形</b>；升一维后，4D 实体的三维外壳就是 3D <b>四面体</b>。
+                  <code>cells.js</code> 先把相邻两层建筑围成的每个立方体用 <b>Freudenthal 剖分</b>拆成 6 个无缝四面体，每帧对每个四面体的 4 个顶点算有向距离 <code>d = N·V − offset4</code>：
+                </p>
+                <div id="tetReadout" style="background:#0a181d;border:1px solid var(--rule);border-radius:10px;padding:12px;font:12.5px/1.7 var(--mono);color:#dceeea"></div>
+              </div>
+              <pre style="margin:0"><span class="cm">// cells.js 核心逻辑（16 种正负号掩码）</span>
+<span class="kw">const</span> bits = (d0&lt;0) | ((d1&lt;0)&lt;&lt;1) | ((d2&lt;0)&lt;&lt;2) | ((d3&lt;0)&lt;&lt;3);
+<span class="kw">if</span> (!bits || bits === <span class="num">15</span>) <span class="kw">continue</span>; <span class="cm">// 全在同侧，切不到</span>
+<span class="cm">// 1正3负 → 3交点(1个三角形) ； 2正2负 → 4交点(2个三角形)</span>
+<span class="kw">const</span> u = dist[i] / (dist[i] - dist[j]); <span class="cm">// 边上精确线性插值</span></pre>
+            </div>
+          </div>
+          <div class="controls">
+            <div class="ctrl-group">
+              <label for="tetCut">切片高度 Offset</label>
+              <input id="tetCut" type="range" min="-1.25" max="1.25" step="0.01" value="0.05">
+              <span class="ctrl-val" id="tetCutVal">+0.05</span>
+            </div>
+            <div class="btn-row">
+              <button class="btn" data-tet="1.15">未切到 (0面)</button>
+              <button class="btn" data-tet="0.58">1正3负 → 三角形</button>
+              <button class="btn active" data-tet="0.05">2正2负 → 四边形(2三角)</button>
+              <button class="btn" data-tet="-0.62">3正1负 → 三角形</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB B -->
+    <div class="tab-pane" id="tabB">
+      <div class="lab-card">
+        <div class="lab-bar">
+          <div class="lab-title"><span class="lab-dot"></span>交互实验 3B：GPU 顶点反解 vW 与 90° 奇异点切换（shaders.js + prism.js）</div>
+          <div class="lab-tag">vW = (offset4 − dot(p, planeN.xyz)) / planeN.w</div>
+        </div>
+        <div class="lab-body">
+          <div class="split-aside">
+            <div class="canvas-box" style="min-height:360px">
+              <span class="canvas-label">X-W 二维剖面示意：水平段是家具存在的 W 区间 [span.x, span.y]</span>
+              <canvas id="c3Prism"></canvas>
+              <span class="canvas-sub">观察把 XW 转到接近 90° 时会发生什么！</span>
+            </div>
+            <div class="matrix-panel">
+              <div>
+                <h3 style="margin:0 0 8px;font:600 17px var(--serif);color:var(--gold-bright)">神来之笔：不改网格，让 GPU 自己算 W</h3>
+                <p style="margin:0 0 10px;font-size:13.5px;color:var(--ink-soft)">
+                  书桌、望远镜、地毯在 XYZ 上形状固定，只存在于一段 <code>W</code> 区间里（当作沿 W 挤出的四维棱柱）。
+                  顶点着色器直接把超平面方程移项解出 <code>vW</code>，片元着色器只要发现像素插值出的 <code>vW</code> 落在区间外，就直接 <code>discard</code> 削掉！
+                </p>
+                <div id="prismStatus" class="status-banner status-ok">正常模式：GPU Shader 零开销实时裁剪</div>
+                <pre style="margin-top:10px"><span class="cm">// shaders.js (Vertex &amp; Fragment)</span>
+vW = (offset4 - <span class="fn">dot</span>(p, planeN.xyz)) / planeN.w;
+<span class="cm">// 片元裁剪：超出 [span.x, span.y] 直接丢弃</span>
+<span class="kw">if</span> (<span class="fn">min</span>(vW - span.x, span.y - vW) &lt; <span class="num">0.0</span>) <span class="kw">discard</span>;</pre>
+              </div>
+              <p style="margin:0;font-size:12.5px;color:var(--ink-dim)">
+                ⚠️ <b>奇异点兜底</b>：当 <code>|planeN.w| &lt; 0.015</code>（约 89.1°~90°），除法分母趋近于 0 会数值爆炸。
+                <code>view.js</code> 会立刻切到 <code>prism.js</code>，在 CPU 用 Float64 精确求交三棱柱的 9 条边，生成真正切面传给 GPU。
+              </p>
+            </div>
+          </div>
+          <div class="controls">
+            <div class="ctrl-group">
+              <label for="prismAng">XW 倾斜角</label>
+              <input id="prismAng" type="range" min="-90" max="90" step="0.2" value="32">
+              <span class="ctrl-val" id="prismAngVal">32.0°</span>
+            </div>
+            <div class="ctrl-group">
+              <label for="prismOff">切片偏移</label>
+              <input id="prismOff" type="range" min="-2.2" max="2.2" step="0.02" value="0.2">
+              <span class="ctrl-val" id="prismOffVal">+0.20</span>
+            </div>
+            <div class="btn-row">
+              <button class="btn" data-pang="0">0° 水平切片</button>
+              <button class="btn" data-pang="38">38° 斜切家具</button>
+              <button class="btn cyan" data-pang="89.6">89.6° 触发奇异点!</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB C -->
+    <div class="tab-pane" id="tabC">
+      <div class="info-card" style="margin-bottom:16px">
+        <h3>方案 C：三枚星核（旋转的超立方体 Tesseract）—— 32 条边解析求交</h3>
+        <p>
+          超立方体共有 <b>16 个顶点、32 条边、8 个三维胞（立方体面）</b>。<code>space.js</code> 的 <code>cutCube()</code> 每帧让 16 个顶点在 4D 里自转，
+          找出所有跨越超平面的边算出交点，并按所属的 8 个胞分组；同一胞内的交点必然共面构成凸多边形，在 <code>view.js</code> 中用极角 <code>atan2</code> 排序后扇形三角化，
+          就得到了窗前那个不断在三角形、六边形与多面体之间流转的发光星核。
+        </p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>场景对象</th>
+              <th>4D 几何表示</th>
+              <th>求交位置</th>
+              <th>核心优势</th>
+              <th>注意事项 / 代价</th>
+              <th>对应源码</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>天文台主体、门窗、穹顶、石塔、祭坛</strong></td>
+              <td>22 层放样 + Freudenthal 6 四面体剖分</td>
+              <td>CPU 动态切片<br>→ <code>InterleavedBuffer</code></td>
+              <td>支持任意随 W 连续变形的真实 4D 曲面，斜切/竖切零失真</td>
+              <td>需要控制四面体总数；法线用片元 <code>dFdx/dFdy</code> 实时计算</td>
+              <td><code>structure.js</code><br><code>observatory.js</code><br><code>cells.js</code></td>
+            </tr>
+            <tr>
+              <td><strong>书桌、望远镜、地毯、书架、植被</strong></td>
+              <td>3D 模型 + 有限 W 存在区间 <code>span</code>（四维棱柱）</td>
+              <td>常规：GPU 顶点反解 <code>vW</code><br>陡角：CPU <code>prismSection</code></td>
+              <td>数万精细三角面几乎零 CPU 开销，保留完整 3D 法线与 UV</td>
+              <td>直角 90° 观察沿 W 方向呈条带状；需在 <code>|N.w|&lt;0.015</code> 切换 CPU 兜底</td>
+              <td><code>world.js</code><br><code>shaders.js</code><br><code>prism.js</code></td>
+            </tr>
+            <tr>
+              <td><strong>三枚星核（日心 / 落日 / 弦月）</strong></td>
+              <td>解析定义的 4D 超立方体（16 顶点 / 32 边）</td>
+              <td>CPU 每帧解析求交 + 极角排序</td>
+              <td>每帧高速 4D 自转，截出锐利发光多面体与线框</td>
+              <td>仅适用于规则凸多胞体</td>
+              <td><code>space.js</code><br><code>view.js</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHAPTER 4 -->
+<section class="chapter" id="ch4">
+  <div class="wrap">
+    <div class="chapter-head">
+      <div>
+        <span class="ch-num">CHAPTER 04 · REAL-TIME RENDERING PIPELINE</span>
+        <h2>为什么纯代码写出的画面如此高级？5 阶段 HDR 管线全拆解</h2>
+      </div>
+      <p>
+        除了 4D 几何，Meridian 还是一本浓缩的现代实时渲染教科书：所有着色均在<b>线性 HDR 半浮点空间</b>计算，
+        涵盖离线辐射度学体积云烘焙、4D 射线天空、GGX 微表面 PBR、盒投影室内反射、屏幕空间 SSAO 与 14 步丁达尔体积光。
+      </p>
+    </div>
+
+    <!-- Pipeline Interactive Stepper -->
+    <div class="lab-card" style="margin-bottom:24px">
+      <div class="lab-bar">
+        <div class="lab-title"><span class="lab-dot"></span>交互图解 4A：点击查看每一帧的 5 个渲染 Pass（还原 view.js）</div>
+        <div class="lab-tag">HalfFloat HDR → Bloom → SSAO + GodRays + ACES → FXAA</div>
+      </div>
+      <div class="lab-body">
+        <div class="pipeline-track" id="pipeTrack"></div>
+        <div class="pass-detail" id="passDetail"></div>
+      </div>
+    </div>
+
+    <!-- 4D Sky Ray Simulator -->
+    <div class="lab-card">
+      <div class="lab-bar">
+        <div class="lab-title"><span class="lab-dot"></span>交互实验 4B：为什么同一帧里左边是黄昏、右边是极光？（4D 射线天空 skyFrag）</div>
+        <div class="lab-tag">ray4 = frame4 * vec4(dir, 0) · phase = smoothstep(1.13, 3.43, eyeW + ray4.w * 11)</div>
+      </div>
+      <div class="lab-body">
+        <div class="canvas-box" style="aspect-ratio:21/9;min-height:240px">
+          <span class="canvas-label">实时模拟：全屏 4D 射线天空 + 极光 + 湖面波纹反射</span>
+          <canvas id="c4Sky"></canvas>
+          <span class="canvas-sub" id="c4SkyStat">eyeW = +1.80 · XW = 35°</span>
+        </div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <label for="skyW">玩家 W 位置</label>
+            <input id="skyW" type="range" min="-4" max="4.5" step="0.05" value="2.1">
+            <span class="ctrl-val" id="skyWVal">+2.10</span>
+          </div>
+          <div class="ctrl-group">
+            <label for="skyTilt">XW 切片倾角</label>
+            <input id="skyTilt" type="range" min="-90" max="90" step="1" value="36">
+            <span class="ctrl-val" id="skyTiltVal">36°</span>
+          </div>
+          <div class="btn-row">
+            <button class="btn" data-sw="-1.6" data-st="0">纯日光湖景</button>
+            <button class="btn active" data-sw="2.1" data-st="36">半日半夜 + 极光</button>
+            <button class="btn" data-sw="3.8" data-st="0">星夜极光</button>
+            <button class="btn cyan" data-sw="2.0" data-st="88">直视 W 极点 (深空)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tech-grid">
+      <div class="tech-card">
+        <span class="badge">bake-clouds.mjs · 离线体积云烘焙</span>
+        <h3>不存颜色，只存辐射度学物理量</h3>
+        <p>实时 3D 体积云光线步进（Ray-Marching）太耗帧率。构建脚本离线跑了一张 <code>6144×1536</code> 半球贴图，把 RGB 三通道存成三个独立物理量，让实时 Shader 零开销重打日夜光照：</p>
+        <div class="channel-bars">
+          <div class="ch-bar ch-r"><b>R 通道</b><br>云层积分不透明度</div>
+          <div class="ch-bar ch-g"><b>G 通道</b><br>太阳单次散射透射</div>
+          <div class="ch-bar ch-b"><b>B 通道</b><br>环境天光遮蔽量</div>
+        </div>
+      </div>
+      <div class="tech-card">
+        <span class="badge">surface.js · PBR 与无切线凹凸</span>
+        <h3>屏幕偏导数 Bump + 盒投影室内反射</h3>
+        <p>没有庞大的贴图与光照探针烘焙，却能区分黄铜、橡木、釉陶、皮革和地毯：用 <code>GGX + Smith + Schlick</code> 算高光；用 GPU 硬件偏导数 <code>dFdx/dFdy</code> 直接从高度场算微表面法线扰动；用<b>解析盒投影</b>模拟天窗与圆窗在光滑黄铜和地板上的倒影。</p>
+      </div>
+      <div class="tech-card">
+        <span class="badge">shaders.js · 零开销湖水反射</span>
+        <h3>同一条射线直接求水面交点</h3>
+        <p>在 <code>skyFrag</code> 中，凡是朝下的射线（<code>dir.y &lt; 0</code>）直接解析求交到水面高度 <code>y = -0.61</code>，用三层流动的噪声扰动波面法线 <code>N</code>，算出反射向量 <code>reflect(dir, N)</code> 与菲涅尔系数，直接再调用一次 <code>distant()</code> 采样天空与远山——无需二次渲染场景。</p>
+      </div>
+      <div class="tech-card">
+        <span class="badge">shaders.js · postFrag 后处理</span>
+        <h3>深度反推 SSAO + 14 步丁达尔光柱</h3>
+        <p>后处理阶段只读取深度图 <code>zBuffer</code>，反推出像素位置与法线，螺旋采样 12 点生成墙角暗部（SSAO）；再沿相机视线步进 14 次查询太阳 <code>shadowTex</code>，把未被遮挡的空气散射累加起来，形成射入室内的金色光柱，最后过 <b>ACES</b> 电影级色调映射。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHAPTER 5 -->
+<section class="chapter" id="ch5">
+  <div class="wrap">
+    <div class="chapter-head">
+      <div>
+        <span class="ch-num">CHAPTER 05 · NAVIGATION &amp; CODEBASE MAP</span>
+        <h2>4D 里的移动、碰撞，以及整套工程的源码地图</h2>
+      </div>
+      <p>
+        在斜切的 4D 空间里走路为什么不会“掉出切片”？因为 <code>move()</code> 把你的 <code>WASD</code> 和升降输入乘在标架的前三列 <code>(e0, e1, e2)</code> 上——你以为在走直线，其实世界坐标 <code>(x,y,z,w)</code> 正同步变化；只有按 <code>[ / ]</code> 才沿第 4 列法向 <code>N</code> 挪动切刀。
+      </p>
+    </div>
+
+    <div class="callout-grid" style="margin-top:0;margin-bottom:26px">
+      <div class="info-card">
+        <h3>片内移动 (WASD / Space / V)</h3>
+        <p>位移向量 <code>ΔX = Δu·e₀ + Δv·e₁ + Δz·e₂</code> 始终与法向 <code>N</code> 垂直，因此 <code>N·(X+ΔX) = offset4</code> 恒成立，玩家稳稳停留在当前切片里。</p>
+      </div>
+      <div class="info-card">
+        <h3>法向平移 ([ / ]) 与 W 轴 (Q / E)</h3>
+        <p><code>Q/E</code> 沿世界 <code>W</code> 轴移动；当切片旋转后，<code>[ / ]</code> 沿当前切片法向 <code>N</code> 垂直推进，方便精准对准斜切视角里的目标星核。</p>
+      </div>
+      <div class="info-card">
+        <h3>统一有向距离场 SDF 碰撞</h3>
+        <p><code>space.js</code> 的 <code>clearance()</code> 调用 <code>structure.js</code> 的 <code>frameClearance()</code>，检查角色胶囊（脚底到头顶）到墙体洞口、穹顶、石塔与家具的有向距离，碰撞时沿局部轴滑动。</p>
+      </div>
+    </div>
+
+    <h3 style="font:600 20px var(--serif);color:var(--gold-bright);margin:0 0 8px">Meridian 核心源码速查地图（<code>src/</code>）</h3>
+    <div class="src-grid">
+      <div class="src-item"><code>src/space.js</code><p>SO(4) 6 平面旋转标架 <code>frame()</code>、超平面方程 <code>plane()</code>、4D 移动与 SDF 碰撞、星核超立方体 <code>cutCube()</code>。</p></div>
+      <div class="src-item"><code>src/structure.js</code><p>22 层 W 轮廓参数、超椭圆门窗开合公式 <code>opening()</code>、房间与石塔的统一几何与碰撞边界。</p></div>
+      <div class="src-item"><code>src/observatory.js</code><p>将墙体、门窗饰边、穹顶肋梁、地板、石塔、拱环与星核台座构造成闭合 4D 实体。</p></div>
+      <div class="src-item"><code>src/cells.js</code><p>Freudenthal 6 四面体剖分、4D 包围盒裁剪与 16 种符号查表 Marching Tetrahedra 实时切片。</p></div>
+      <div class="src-item"><code>src/prism.js</code><p>四维棱柱包围盒相交检测，以及 <code>|N.w| &lt; 0.015</code> 陡峭角时的双精度九边精确求交。</p></div>
+      <div class="src-item"><code>src/world.js</code><p>程序化拼装室内家具、望远镜、地毯、书架、绿植与树木等 3D 模型并赋予 W 区间 <code>span</code>。</p></div>
+      <div class="src-item"><code>src/shaders.js</code><p>顶点 <code>vW</code> 反解、片元裁剪、4D 射线天空/极光/湖水反射、SSAO + 体积光 + ACES 后处理。</p></div>
+      <div class="src-item"><code>src/surface.js</code><p>15 种材质的线性 HDR PBR 响应、GGX 高光、<code>dFdx/dFdy</code> 凹凸法线与盒投影室内反射。</p></div>
+      <div class="src-item"><code>src/view.js</code><p>5 Pass WebGL2 渲染管线调度、Shadow Map 动态投影、Bloom 模糊、星核绘制与 FXAA。</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    折光天文台 · MERIDIAN 4D 计算机图形学原理图解 ｜ 全部交互演示均基于本地 Canvas 实时计算，可完全离线打开
+  </div>
+</footer>
+
+<script>
+// ==================== Scroll Progress & Nav Highlight ====================
+const progressFill = document.getElementById('progressFill');
+const navLinks = [...document.querySelectorAll('.nav-links a')];
+const sections = navLinks.map(a => document.querySelector(a.getAttribute('href')));
+addEventListener('scroll', () => {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  progressFill.style.width = (max > 0 ? Math.min(100, scrollY / max * 100) : 0) + '%';
+  let active = 0;
+  sections.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= 160) active = i; });
+  navLinks.forEach((a, i) => a.classList.toggle('active', i === active));
+}, { passive: true });
+
+// Helper: crisp HiDPI canvas setup
+function fitCanvas(canvas) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(260, Math.round(rect.width));
+  const h = Math.max(180, Math.round(rect.height));
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+// ==================== LAB 1: structure.js Superellipse Wall Slicer ====================
+const mix = (a, b, t) => a + (b - a) * t;
+const unit = x => Math.min(1, Math.max(0, x));
+const extent = 2.55;
+function knot(w) {
+  const a = Math.abs(w), f = unit((extent - a) / 0.61);
+  const dawn = unit((-w - 0.08) / 1.17), dusk = unit((w - 0.28) / 1.21);
+  const bend = Math.sin(1.28 * w), flare = 1 - Math.cos(w * 1.34);
+  return {
+    w, f, cx: 0.38 * bend, rx: 5.36 + 0.52 * bend + 0.27 * flare,
+    h: 5.38 + 0.44 * flare + 0.2 * bend,
+    split: 2.812 - 0.61 * dusk - 0.305 * dawn,
+    mainX: 2.31 * (1 - dusk) * (1 - 0.32 * dawn),
+    mainLow: mix(0.39, 0, dawn) + 2.73 * dusk,
+    mainTop: mix(4.95, 5.38, dawn) - 1.83 * dusk,
+    sideX: 0.55 * (1 - dusk) + 1.23 * dusk,
+    sideLow: 2.24 * (1 - dusk), sideTop: 3.4 + 1.21 * dusk
+  };
+}
+function panelOf(s, side) {
+  const center = s.cx + (side ? side * (s.rx + s.split) * 0.5 : 0);
+  const half = side ? (s.rx - s.split) * 0.5 : s.split;
+  const radius = side ? s.sideX : s.mainX;
+  const lo = side ? s.sideLow : s.mainLow;
+  const top = side ? s.sideTop : s.mainTop;
+  const power = 2 + 2.4 * unit(1 - lo / (side ? 2.24 : 0.39));
+  return { center, half, radius, lo, top, power, cy: (top + lo) * 0.5, ry: (top - lo) * 0.5 };
+}
+function openingAt(p, y, f) {
+  if (!f || !p.radius || p.ry <= 1e-4) return 0;
+  const k = (y / f - p.cy) / p.ry;
+  if (Math.abs(k) >= 1) return 0;
+  return p.radius * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(k), p.power)), 1 / p.power);
+}
+
+const c1Pipe = document.getElementById('c1Pipe');
+const c1Wall = document.getElementById('c1Wall');
+const wSlider = document.getElementById('wSlider');
+const wVal = document.getElementById('wVal');
+const c1WalkHint = document.getElementById('c1WalkHint');
+const wAutoBtn = document.getElementById('wAutoBtn');
+const wPresetBtns = [...document.querySelectorAll('[data-w]')];
+let curW = 0, autoW = false, autoDir = 1;
+
+function drawLab1() {
+  const s = knot(curW);
+  wVal.textContent = 'W = ' + (curW >= 0 ? '+' : '') + curW.toFixed(2);
+  wPresetBtns.forEach(b => b.classList.toggle('active', Math.abs(+b.dataset.w - curW) < 0.04));
+
+  // Left: W-X unfolded pipe view
+  {
+    const { ctx, w, h } = fitCanvas(c1Pipe);
+    ctx.clearRect(0, 0, w, h);
+    const padL = 44, padR = 24, padT = 36, padB = 30;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const mapW = v => padL + (v + extent) / (2 * extent) * pw;
+    const mapX = v => padT + ph * 0.5 - v / 7.2 * (ph * 0.48);
+
+    // Background grid
+    ctx.strokeStyle = 'rgba(235,183,98,0.09)';
+    ctx.lineWidth = 1;
+    for (let v = -2; v <= 2; v++) {
+      const gx = mapW(v);
+      ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, h - padB); ctx.stroke();
+      ctx.fillStyle = 'rgba(185,199,195,0.55)';
+      ctx.font = '11px Consolas,monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('W ' + (v > 0 ? '+' + v : v), gx, h - 10);
+    }
+
+    // Draw wall body along W (solid teal fill) & carved openings (dark sky channels)
+    const steps = 120;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const ww = -extent + (2 * extent) * i / steps;
+      const ks = knot(ww);
+      const x = mapW(ww), y = mapX(ks.cx + ks.rx);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    for (let i = steps; i >= 0; i--) {
+      const ww = -extent + (2 * extent) * i / steps;
+      const ks = knot(ww);
+      ctx.lineTo(mapW(ww), mapX(ks.cx - ks.rx));
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(35,88,92,0.52)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(235,183,98,0.45)';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+
+    // Draw the 3 opening tunnels at eye height / max opening
+    const drawTunnel = (side, fill, stroke) => {
+      ctx.beginPath();
+      let started = false;
+      const topPts = [], botPts = [];
+      for (let i = 0; i <= steps; i++) {
+        const ww = -extent + (2 * extent) * i / steps;
+        const ks = knot(ww), p = panelOf(ks, side);
+        const r = p.radius * ks.f;
+        if (r > 0.03) {
+          topPts.push([mapW(ww), mapX(p.center + r)]);
+          botPts.push([mapW(ww), mapX(p.center - r)]);
+        }
+      }
+      if (topPts.length < 2) return;
+      ctx.moveTo(topPts[0][0], topPts[0][1]);
+      topPts.forEach(pt => ctx.lineTo(pt[0], pt[1]));
+      for (let i = botPts.length - 1; i >= 0; i--) ctx.lineTo(botPts[i][0], botPts[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.strokeStyle = stroke; ctx.lineWidth = 1.4; ctx.stroke();
+    };
+    drawTunnel(0, 'rgba(255,205,120,0.22)', 'rgba(255,214,135,0.75)');
+    drawTunnel(-1, 'rgba(100,221,245,0.18)', 'rgba(100,221,245,0.72)');
+    drawTunnel(1, 'rgba(100,221,245,0.18)', 'rgba(100,221,245,0.72)');
+
+    // Labels for channels
+    ctx.font = '11px "Microsoft YaHei",sans-serif';
+    ctx.fillStyle = '#ffe1a6'; ctx.textAlign = 'center';
+    ctx.fillText('中央洞口通道', mapW(-0.65), mapX(0) + 4);
+    ctx.fillStyle = '#8ceaff';
+    ctx.fillText('左门通道', mapW(1.55), mapX(3.9) + 4);
+    ctx.fillText('右门通道', mapW(1.55), mapX(-3.6) + 4);
+
+    // Current golden slice line
+    const sx = mapW(curW);
+    ctx.strokeStyle = '#ffcf74';
+    ctx.lineWidth = 2.4;
+    ctx.shadowColor = '#ffcf74'; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.moveTo(sx, padT - 6); ctx.lineTo(sx, h - padB + 4); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Slice marker
+    ctx.fillStyle = '#ffcf74';
+    ctx.beginPath();
+    ctx.moveTo(sx, padT - 8); ctx.lineTo(sx - 6, padT - 17); ctx.lineTo(sx + 6, padT - 17);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // Right: Front wall elevation cross-section at curW
+  {
+    const { ctx, w, h } = fitCanvas(c1Wall);
+    ctx.clearRect(0, 0, w, h);
+    const padX = 28, padB = 34, padT = 34;
+    const scale = Math.min((w - padX * 2) / 13.4, (h - padB - padT) / 6.6);
+    const ox = w * 0.5, oy = h - padB;
+    const X = x => ox + x * scale;
+    const Y = y => oy - y * scale;
+
+    // Sky backdrop inside openings (gradually shifts dusk -> aurora)
+    const phase = unit((curW - 0.6) / 1.8);
+    const skyGrad = ctx.createLinearGradient(0, padT, 0, oy);
+    skyGrad.addColorStop(0, phase > 0.5 ? '#102d47' : '#2d5776');
+    skyGrad.addColorStop(0.6, phase > 0.5 ? '#175a62' : '#d68f56');
+    skyGrad.addColorStop(1, phase > 0.5 ? '#0b2030' : '#f2c17e');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle mountain silhouette & lake behind the wall
+    ctx.fillStyle = phase > 0.5 ? 'rgba(13,34,52,0.75)' : 'rgba(62,76,94,0.45)';
+    ctx.beginPath();
+    ctx.moveTo(0, Y(0));
+    for (let i = 0; i <= 40; i++) {
+      const px = i / 40 * w;
+      const mh = 1.45 + Math.sin(i * 0.45) * 0.55 + Math.cos(i * 0.9) * 0.35;
+      ctx.lineTo(px, Y(mh));
+    }
+    ctx.lineTo(w, Y(0)); ctx.closePath(); ctx.fill();
+
+    // Floor
+    ctx.fillStyle = '#332018';
+    ctx.fillRect(0, oy, w, h - oy);
+    ctx.strokeStyle = 'rgba(235,183,98,0.45)';
+    ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(w, oy); ctx.stroke();
+
+    // Wall rectangle with superellipse cutouts using evenodd rule
+    const wallLeft = X(s.cx - s.rx), wallRight = X(s.cx + s.rx);
+    const wallTop = Y(s.h * s.f);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(wallLeft, wallTop, wallRight - wallLeft, oy - wallTop);
+
+    const panels = [-1, 0, 1].map(side => panelOf(s, side));
+    const traceOpening = p => {
+      if (p.radius * s.f < 0.025 || p.ry * s.f < 0.025) return;
+      const N = 84;
+      for (let i = 0; i <= N; i++) {
+        const a = i / N * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const sx = Math.sign(ca) * Math.pow(Math.abs(ca), 2 / p.power);
+        const sy = Math.sign(sa) * Math.pow(Math.abs(sa), 2 / p.power);
+        const px = X(p.center + sx * p.radius);
+        const py = Y((p.cy + sy * p.ry) * s.f);
+        i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      }
+      ctx.closePath();
+    };
+    panels.forEach(traceOpening);
+    ctx.fillStyle = '#18373b';
+    ctx.fill('evenodd');
+
+    // Gold brass trim around wall and each opening
+    ctx.strokeStyle = '#ebb762';
+    ctx.lineWidth = 2.4;
+    ctx.strokeRect(wallLeft, wallTop, wallRight - wallLeft, oy - wallTop);
+    panels.forEach(p => {
+      if (p.radius * s.f < 0.025 || p.ry * s.f < 0.025) return;
+      ctx.beginPath();
+      traceOpening(p);
+      ctx.strokeStyle = '#f3c571';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // Check walkability of center and side openings for a 1.73m player
+    const walkCenter = Math.min(openingAt(panels[1], 1.73, s.f), openingAt(panels[1], 0.14, s.f)) > 0.35;
+    const walkSide = Math.min(openingAt(panels[0], 1.73, s.f), openingAt(panels[0], 0.14, s.f)) > 0.35;
+
+    // Draw player silhouette at center or left door
+    const pxPos = walkCenter ? s.cx : (walkSide ? panels[0].center : s.cx);
+    const canWalk = walkCenter || walkSide;
+    ctx.fillStyle = canWalk ? 'rgba(109,224,168,0.88)' : 'rgba(240,109,91,0.88)';
+    ctx.beginPath();
+    ctx.arc(X(pxPos), Y(1.56), 0.19 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(X(pxPos - 0.22), Y(1.34), 0.44 * scale, 1.32 * scale, 6);
+    ctx.fill();
+
+    // Annotate superellipse power p at top-right (never overlaps bottom status pill)
+    const pText = `中洞 p=${panels[1].power.toFixed(2)} · 侧洞 p=${panels[0].power.toFixed(2)}`;
+    ctx.font = '11px Consolas,monospace';
+    const tw = ctx.measureText(pText).width + 14;
+    ctx.fillStyle = 'rgba(7,17,20,0.72)';
+    ctx.beginPath(); ctx.roundRect(w - tw - 10, 10, tw, 22, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,230,175,0.92)';
+    ctx.textAlign = 'right';
+    ctx.fillText(pText, w - 17, 25);
+
+    c1WalkHint.textContent = walkCenter
+      ? '✓ 中央拱门已贯通：可直接向前穿过'
+      : walkSide
+        ? '✓ 中央封合，左右双门已贴地：横移对准侧门穿过'
+        : '✕ 窗台高出地面：当前截面无法直接走过';
+    c1WalkHint.style.color = canWalk ? '#8ef0c0' : '#ffb0a3';
+  }
+}
+
+wSlider.addEventListener('input', () => { autoW = false; wAutoBtn.classList.remove('active'); wAutoBtn.textContent = '▶ 自动扫描 W'; curW = +wSlider.value; drawLab1(); });
+wPresetBtns.forEach(b => b.addEventListener('click', () => {
+  autoW = false; wAutoBtn.classList.remove('active'); wAutoBtn.textContent = '▶ 自动扫描 W';
+  curW = +b.dataset.w; wSlider.value = curW; drawLab1();
+}));
+wAutoBtn.addEventListener('click', () => {
+  autoW = !autoW;
+  wAutoBtn.classList.toggle('active', autoW);
+  wAutoBtn.textContent = autoW ? '⏸ 暂停扫描' : '▶ 自动扫描 W';
+});
+// Drag directly on left pipe canvas
+let dragPipe = false;
+function setWFromPipe(e) {
+  const rect = c1Pipe.getBoundingClientRect();
+  const padL = 44, padR = 24;
+  const t = unit((e.clientX - rect.left - padL) / (rect.width - padL - padR));
+  curW = Math.round((-extent + 2 * extent * t) * 100) / 100;
+  wSlider.value = curW; drawLab1();
+}
+c1Pipe.addEventListener('pointerdown', e => { dragPipe = true; autoW = false; wAutoBtn.classList.remove('active'); setWFromPipe(e); });
+addEventListener('pointermove', e => { if (dragPipe) setWFromPipe(e); });
+addEventListener('pointerup', () => dragPipe = false);
+
+// ==================== LAB 2: SO(4) Frame & Tesseract Slicer ====================
+const PLANES = ['XW', 'YW', 'ZW', 'XY', 'XZ', 'YZ'];
+const PAIRS = [[0,3],[1,3],[2,3],[0,1],[0,2],[1,2]];
+const rotState = { XW: 36, YW: -28, ZW: 19, XY: 0, XZ: 0, YZ: 0 };
+let pairAnim = false;
+
+const planeSlidersEl = document.getElementById('planeSliders');
+const sliderRefs = {};
+PLANES.forEach(name => {
+  const isW = name.includes('W');
+  const row = document.createElement('div');
+  row.className = 'plane-row ' + (isW ? 'w-plane' : 'in-plane');
+  row.innerHTML = `<span class="plane-badge">${name}</span><input type="range" min="-180" max="180" step="1" value="${rotState[name]}"><span class="plane-deg">${rotState[name]}°</span>`;
+  const input = row.querySelector('input');
+  const deg = row.querySelector('.plane-deg');
+  input.addEventListener('input', () => {
+    pairAnim = false; rPairBtn.classList.remove('active'); rPairBtn.textContent = '▶ 双旋转 (XW + YZ)';
+    rotState[name] = +input.value;
+    deg.textContent = rotState[name] + '°';
+    const note = document.getElementById('normalNote');
+    if (isW) {
+      note.className = 'status-banner status-warn';
+      note.textContent = `正在旋转 ${name}：切片法向 N（第 4 列金色数值）实时改变，切刀在 4D 中倾斜！`;
+    } else {
+      note.className = 'status-banner status-ok';
+      note.textContent = `正在旋转 ${name}：看第 4 列金色法向 N —— 纹丝不动！仅旋转了切片内部的 3D 基向量。`;
+    }
+    drawLab2();
+  });
+  sliderRefs[name] = { input, deg };
+  planeSlidersEl.appendChild(row);
+});
+
+const matrixGridEl = document.getElementById('matrixGrid');
+const heads = ['e₀ (右)', 'e₁ (上)', 'e₂ (前)', 'N (法向)'];
+heads.forEach((txt, c) => {
+  const d = document.createElement('div');
+  d.className = 'm-head' + (c === 3 ? ' normal-col' : '');
+  d.textContent = txt;
+  matrixGridEl.appendChild(d);
+});
+const mCells = [];
+for (let r = 0; r < 4; r++) {
+  for (let c = 0; c < 4; c++) {
+    const cell = document.createElement('div');
+    cell.className = 'm-cell' + (c === 3 ? ' normal-col' : '');
+    matrixGridEl.appendChild(cell);
+    mCells.push(cell);
+  }
+}
+
+function buildFrame4(rot) {
+  const axes = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]];
+  for (let k = 0; k < 6; k++) {
+    const th = rot[PLANES[k]] * Math.PI / 180;
+    if (!th) continue;
+    const [i, j] = PAIRS[k], a = axes[i], b = axes[j];
+    const c = Math.cos(th), s = Math.sin(th);
+    for (let h = 0; h < 4; h++) {
+      const x = a[h] * c + b[h] * s;
+      b[h] = b[h] * c - a[h] * s;
+      a[h] = x;
+    }
+  }
+  return axes;
+}
+const dot4 = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3];
+const local4 = (axes, v) => axes.map(a => dot4(a, v));
+
+const c2Cube = document.getElementById('c2Cube');
+const c2PolyStat = document.getElementById('c2PolyStat');
+const tVerts = Array.from({length: 16}, (_, i) => [0,1,2,3].map(k => (i >> k & 1) ? 1 : -1));
+
+function drawLab2() {
+  const axes = buildFrame4(rotState);
+  // Update 4x4 matrix display (rows = X,Y,Z,W, cols = e0,e1,e2,N)
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      const v = axes[c][r];
+      mCells[r * 4 + c].textContent = (Math.abs(v) < 0.005 ? ' 0.00' : (v >= 0 ? '+' : '') + v.toFixed(2));
+    }
+  }
+
+  const { ctx, w, h } = fitCanvas(c2Cube);
+  ctx.clearRect(0, 0, w, h);
+  const cx = w * 0.5, cy = h * 0.52;
+  const sc = Math.min(w, h) * 0.23;
+  // Project 3D slice coords + 4D coords with slight isometric view
+  const proj3 = ([x, y, z]) => {
+    const px = 0.84 * x - 0.54 * z;
+    const py = 0.28 * x - 0.88 * y + 0.44 * z;
+    const depth = 0.46 * x + 0.32 * y + 0.78 * z;
+    const f = 3.2 / (3.8 - depth * 0.36);
+    return [cx + px * sc * f, cy + py * sc * f, depth];
+  };
+
+  // Transform 16 tesseract vertices into local slice coordinates (u,v,z,d)
+  const lv = tVerts.map(v => {
+    const t = local4(axes, v);
+    return [t[0], t[1], t[2], t[3] + 1e-6];
+  });
+
+  // Draw wireframe of 4D tesseract (perspective-projected by d)
+  for (let i = 0; i < 16; i++) {
+    for (let k = 0; k < 4; k++) {
+      if (i >> k & 1) continue;
+      const j = i | (1 << k);
+      const a = lv[i], b = lv[j];
+      const fa = 1 / (2.55 - 0.42 * a[3]), fb = 1 / (2.55 - 0.42 * b[3]);
+      const pa = proj3([a[0]*fa*2.1, a[1]*fa*2.1, a[2]*fa*2.1]);
+      const pb = proj3([b[0]*fb*2.1, b[1]*fb*2.1, b[2]*fb*2.1]);
+      const crosses = (a[3] > 0) !== (b[3] > 0);
+      ctx.strokeStyle = crosses ? 'rgba(235,183,98,0.42)' : 'rgba(100,221,245,0.22)';
+      ctx.lineWidth = crosses ? 1.5 : 1;
+      ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke();
+    }
+  }
+
+  // Exact cutCube slice polygons (where d = 0)
+  const faces = Array.from({length: 8}, () => []);
+  let hitCount = 0;
+  for (let i = 0; i < 16; i++) {
+    for (let k = 0; k < 4; k++) {
+      if (i >> k & 1) continue;
+      const a = lv[i], b = lv[i | (1 << k)];
+      if ((a[3] > 0) === (b[3] > 0)) continue;
+      const t = a[3] / (a[3] - b[3]);
+      const hit = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+      hitCount++;
+      for (let m = 0; m < 4; m++) if (m !== k) faces[m * 2 + (i >> m & 1)].push(hit);
+    }
+  }
+
+  // Order each polygon around its centroid and sort painter's depth
+  const drawPolys = [];
+  for (const pts of faces) {
+    if (pts.length < 3) continue;
+    const ctr = [0, 0, 0];
+    pts.forEach(p => { ctr[0] += p[0]; ctr[1] += p[1]; ctr[2] += p[2]; });
+    ctr[0] /= pts.length; ctr[1] /= pts.length; ctr[2] /= pts.length;
+    const sub = (u, v) => [u[0]-v[0], u[1]-v[1], u[2]-v[2]];
+    const cross = (u, v) => [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
+    const norm = u => { const l = Math.hypot(...u) || 1; return [u[0]/l, u[1]/l, u[2]/l]; };
+    const xAx = norm(sub(pts[0], ctr));
+    let nAx = norm(cross(sub(pts[1], pts[0]), sub(pts[2], pts[0])));
+    if (nAx[0]*ctr[0] + nAx[1]*ctr[1] + nAx[2]*ctr[2] < 0) nAx = nAx.map(q => -q);
+    const yAx = cross(nAx, xAx);
+    const sorted = [...pts].sort((p1, p2) => {
+      const d1 = sub(p1, ctr), d2 = sub(p2, ctr);
+      return Math.atan2(d1[0]*yAx[0]+d1[1]*yAx[1]+d1[2]*yAx[2], d1[0]*xAx[0]+d1[1]*xAx[1]+d1[2]*xAx[2])
+           - Math.atan2(d2[0]*yAx[0]+d2[1]*yAx[1]+d2[2]*yAx[2], d2[0]*xAx[0]+d2[1]*xAx[1]+d2[2]*xAx[2]);
+    });
+    const screenPts = sorted.map(p => proj3(p));
+    const avgDepth = screenPts.reduce((s, p) => s + p[2], 0) / screenPts.length;
+    const light = Math.max(0.2, 0.55 + 0.45 * (nAx[0]*0.4 + nAx[1]*0.78 + nAx[2]*0.48));
+    drawPolys.push({ screenPts, avgDepth, light });
+  }
+  drawPolys.sort((a, b) => a.avgDepth - b.avgDepth);
+  for (const poly of drawPolys) {
+    ctx.beginPath();
+    poly.screenPts.forEach((p, idx) => idx ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.closePath();
+    const r = Math.round(235 * poly.light), g = Math.round(182 * poly.light), b = Math.round(92 * poly.light);
+    ctx.fillStyle = `rgba(${r},${g},${b},0.68)`;
+    ctx.fill();
+    ctx.strokeStyle = '#fff0c4';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+  }
+  c2PolyStat.textContent = `被切穿边数: ${hitCount} / 32 ｜ 截面多边形面数: ${drawPolys.length}`;
+}
+
+const rResetBtn = document.getElementById('rReset');
+const rBlendBtn = document.getElementById('rBlend');
+const rPairBtn = document.getElementById('rPair');
+function syncSliders() {
+  PLANES.forEach(n => { sliderRefs[n].input.value = Math.round(rotState[n]); sliderRefs[n].deg.textContent = Math.round(rotState[n]) + '°'; });
+}
+rResetBtn.addEventListener('click', () => {
+  pairAnim = false; rPairBtn.classList.remove('active'); rPairBtn.textContent = '▶ 双旋转 (XW + YZ)';
+  PLANES.forEach(n => rotState[n] = 0); syncSliders(); drawLab2();
+});
+rBlendBtn.addEventListener('click', () => {
+  pairAnim = false; rPairBtn.classList.remove('active'); rPairBtn.textContent = '▶ 双旋转 (XW + YZ)';
+  Object.assign(rotState, { XW: -38, YW: 21, ZW: -7, XY: 14, XZ: -13, YZ: 6 }); syncSliders(); drawLab2();
+});
+rPairBtn.addEventListener('click', () => {
+  pairAnim = !pairAnim;
+  rPairBtn.classList.toggle('active', pairAnim);
+  rPairBtn.textContent = pairAnim ? '⏸ 停止双旋转' : '▶ 双旋转 (XW + YZ)';
+});
+
+// ==================== CHAPTER 3 TABS ====================
+document.querySelectorAll('#ch3 .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#ch3 .tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#ch3 .tab-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+    drawLab3A(); drawLab3B();
+  });
+});
+
+// ==================== LAB 3A: Marching Tetrahedra ====================
+const c3Tet = document.getElementById('c3Tet');
+const tetCut = document.getElementById('tetCut');
+const tetCutVal = document.getElementById('tetCutVal');
+const tetReadout = document.getElementById('tetReadout');
+const tetBtns = [...document.querySelectorAll('[data-tet]')];
+let tetOffset = 0.05, tetYaw = 0.65, dragTet = false, lastTetX = 0;
+
+// Regular-ish tetrahedron arranged so y-slice visits 0, 1v3, 2v2, 3v1 cleanly
+const tetV = [
+  [-0.95, -0.85,  0.35],
+  [ 0.92, -0.35, -0.58],
+  [-0.25,  0.38, -0.85],
+  [ 0.28,  0.92,  0.76]
+];
+const tetPatterns = Array.from({length: 16}, (_, bits) => {
+  const a = [], b = [];
+  for (let i = 0; i < 4; i++) (bits & (1 << i) ? a : b).push(i);
+  if (!a.length || !b.length) return [];
+  if (a.length === 2) return [[a[0],b[0]],[a[0],b[1]],[a[1],b[1]],[a[1],b[0]]];
+  const [one, other] = a.length === 1 ? [a, b] : [b, a];
+  return other.map(i => [one[0], i]);
+});
+
+function drawLab3A() {
+  if (!c3Tet.offsetParent) return;
+  const { ctx, w, h } = fitCanvas(c3Tet);
+  ctx.clearRect(0, 0, w, h);
+  tetCutVal.textContent = (tetOffset >= 0 ? '+' : '') + tetOffset.toFixed(2);
+  tetBtns.forEach(b => b.classList.toggle('active', Math.abs(+b.dataset.tet - tetOffset) < 0.03));
+
+  const cx = w * 0.5, cy = h * 0.52, sc = Math.min(w, h) * 0.34;
+  const cs = Math.cos(tetYaw), sn = Math.sin(tetYaw);
+  const proj = ([x, y, z]) => {
+    const rx = x * cs - z * sn;
+    const rz = x * sn + z * cs;
+    const ry = y * 0.92 - rz * 0.26;
+    const f = 3.2 / (3.8 - rz * 0.35);
+    return [cx + rx * sc * f, cy - ry * sc * f, rz];
+  };
+
+  // Draw translucent slice plane square at y = tetOffset
+  const pl = [[-1.35, tetOffset, -1.35],[1.35, tetOffset, -1.35],[1.35, tetOffset, 1.35],[-1.35, tetOffset, 1.35]].map(proj);
+  ctx.beginPath();
+  pl.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(100,221,245,0.09)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(100,221,245,0.45)';
+  ctx.setLineDash([5, 5]); ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]);
+
+  // Signed distances d = y - tetOffset
+  const dist = tetV.map(v => v[1] - tetOffset);
+  let bits = 0;
+  for (let i = 0; i < 4; i++) if (dist[i] < 0) bits |= (1 << i);
+  const edges = tetPatterns[bits];
+
+  // Draw 6 tetrahedron edges
+  const pV = tetV.map(proj);
+  for (let i = 0; i < 4; i++) {
+    for (let j = i + 1; j < 4; j++) {
+      const cut = (dist[i] < 0) !== (dist[j] < 0);
+      ctx.strokeStyle = cut ? 'rgba(235,183,98,0.85)' : 'rgba(185,199,195,0.32)';
+      ctx.lineWidth = cut ? 2 : 1.3;
+      ctx.beginPath(); ctx.moveTo(pV[i][0], pV[i][1]); ctx.lineTo(pV[j][0], pV[j][1]); ctx.stroke();
+    }
+  }
+
+  // Compute and draw intersection polygon
+  const hits = edges.map(([i, j]) => {
+    const u = dist[i] / (dist[i] - dist[j]);
+    return [0,1,2].map(k => tetV[i][k] + u * (tetV[j][k] - tetV[i][k]));
+  });
+  if (hits.length >= 3) {
+    const ph = hits.map(proj);
+    ctx.beginPath();
+    ph.forEach((p, idx) => idx ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(235,183,98,0.48)';
+    ctx.fill();
+    ctx.strokeStyle = '#ffe5a8';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    // If quad, draw internal triangulation diagonal (0 -> 2)
+    if (ph.length === 4) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.setLineDash([4, 4]); ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(ph[0][0], ph[0][1]); ctx.lineTo(ph[2][0], ph[2][1]); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ph.forEach(p => {
+      ctx.fillStyle = '#fff8dc';
+      ctx.beginPath(); ctx.arc(p[0], p[1], 4.5, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  // Draw 4 vertices colored by sign
+  pV.forEach((p, i) => {
+    const neg = dist[i] < 0;
+    ctx.fillStyle = neg ? '#64ddf5' : '#f08a4b';
+    ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#071114'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px Consolas,monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`V${i}(${neg ? '−' : '+'})`, p[0], p[1] - 12);
+  });
+
+  const bin = bits.toString(2).padStart(4, '0');
+  const triCount = hits.length === 4 ? 2 : hits.length === 3 ? 1 : 0;
+  const shapeName = triCount === 2 ? '四边形 → 拆为 2 个三角形' : triCount === 1 ? '1 个三角形' : '空集（无交点，直接跳过）';
+  tetReadout.innerHTML =
+    `顶点掩码 bits = <b>0b${bin}</b> (${bits})<br>` +
+    `V0..V3 符号: ${dist.map((d,i)=>`V${i}:${d<0?'<span style="color:#64ddf5">−</span>':'<span style="color:#f08a4b">+</span>'}`).join('  ')}<br>` +
+    `查表交点边数: <b>${hits.length}</b> 条 ｜ 输出网格: <b style="color:#ffe3a8">${shapeName}</b>`;
+}
+tetCut.addEventListener('input', () => { tetOffset = +tetCut.value; drawLab3A(); });
+tetBtns.forEach(b => b.addEventListener('click', () => { tetOffset = +b.dataset.tet; tetCut.value = tetOffset; drawLab3A(); }));
+c3Tet.addEventListener('pointerdown', e => { dragTet = true; lastTetX = e.clientX; });
+addEventListener('pointermove', e => { if (dragTet) { tetYaw += (e.clientX - lastTetX) * 0.012; lastTetX = e.clientX; drawLab3A(); } });
+addEventListener('pointerup', () => dragTet = false);
+
+// ==================== LAB 3B: GPU Implicit vW vs Prism Singularity ====================
+const c3Prism = document.getElementById('c3Prism');
+const prismAng = document.getElementById('prismAng');
+const prismOff = document.getElementById('prismOff');
+const prismAngVal = document.getElementById('prismAngVal');
+const prismOffVal = document.getElementById('prismOffVal');
+const prismStatus = document.getElementById('prismStatus');
+const pangBtns = [...document.querySelectorAll('[data-pang]')];
+
+function drawLab3B() {
+  if (!c3Prism.offsetParent) return;
+  const { ctx, w, h } = fitCanvas(c3Prism);
+  ctx.clearRect(0, 0, w, h);
+  const deg = +prismAng.value, off = +prismOff.value;
+  prismAngVal.textContent = deg.toFixed(1) + '°';
+  prismOffVal.textContent = (off >= 0 ? '+' : '') + off.toFixed(2);
+  const rad = deg * Math.PI / 180;
+  const nx = Math.sin(rad), nw = Math.cos(rad);
+  const steep = Math.abs(nw) < 0.015;
+
+  const cx = w * 0.5, cy = h * 0.52;
+  const sx = w * 0.125, sy = h * 0.15;
+  const X = x => cx + x * sx;
+  const Y = y => cy - y * sy;
+
+  // Axes
+  ctx.strokeStyle = 'rgba(185,199,195,0.22)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(20, cy); ctx.lineTo(w - 20, cy); ctx.moveTo(cx, 22); ctx.lineTo(cx, h - 22); ctx.stroke();
+  ctx.fillStyle = 'rgba(185,199,195,0.6)'; ctx.font = '11.5px Consolas,monospace';
+  ctx.fillText('X 轴 (空间宽度)', w - 118, cy - 8);
+  ctx.fillText('W 轴 (第4维)', cx + 10, 56);
+
+  // Furniture extruded prism in (X, W): X in [-2.0, 2.0], W in [-1.2, 1.2]
+  const fx0 = -2.0, fx1 = 2.0, fw0 = -1.2, fw1 = 1.2;
+  ctx.fillStyle = 'rgba(39,107,104,0.34)';
+  ctx.strokeStyle = 'rgba(100,221,245,0.6)';
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(X(fx0), Y(fw1), X(fx1) - X(fx0), Y(fw0) - Y(fw1));
+  ctx.strokeRect(X(fx0), Y(fw1), X(fx1) - X(fx0), Y(fw0) - Y(fw1));
+  ctx.fillStyle = 'rgba(185,235,238,0.85)';
+  ctx.font = '12px "Microsoft YaHei",sans-serif';
+  ctx.fillText('家具四维棱柱：W ∈ [span.x, span.y]', X(fx0) + 10, Y(fw1) + 20);
+
+  // Draw slice line: nx * x + nw * w = off
+  // Parameterize with tangent (-nw, nx) around base point (nx*off, nw*off)
+  const bx = nx * off, bw = nw * off;
+  const pA = [bx - nw * 10, bw + nx * 10];
+  const pB = [bx + nw * 10, bw - nx * 10];
+  ctx.strokeStyle = 'rgba(235,183,98,0.45)';
+  ctx.lineWidth = 1.6; ctx.setLineDash([6, 5]);
+  ctx.beginPath(); ctx.moveTo(X(pA[0]), Y(pA[1])); ctx.lineTo(X(pB[0]), Y(pB[1])); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Clip the line against the furniture box [fx0,fx1] x [fw0,fw1] (Liang-Barsky)
+  let t0 = -10, t1 = 10;
+  const dx = nw, dw = -nx;
+  const clip = (p, q) => {
+    if (Math.abs(p) < 1e-9) return q >= 0;
+    const r = q / p;
+    if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+    else { if (r < t0) return false; if (r < t1) t1 = r; }
+    return true;
+  };
+  const inside = clip(-dx, bx - fx0) && clip(dx, fx1 - bx) && clip(-dw, bw - fw0) && clip(dw, fw1 - bw);
+
+  // Show GPU discard portions on the furniture X span if not steep
+  if (!steep) {
+    // Draw sample projection arrows from X axis to the slice line
+    for (let x = -1.8; x <= 1.81; x += 0.6) {
+      const vw = (off - nx * x) / nw;
+      const keep = vw >= fw0 && vw <= fw1;
+      ctx.strokeStyle = keep ? 'rgba(109,224,168,0.45)' : 'rgba(240,109,91,0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(X(x), Y(0)); ctx.lineTo(X(x), Y(Math.max(-3.5, Math.min(3.5, vw)))); ctx.stroke();
+      ctx.fillStyle = keep ? '#6de0a8' : '#f06d5b';
+      ctx.beginPath(); ctx.arc(X(x), Y(Math.max(-3.5, Math.min(3.5, vw))), 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  if (inside && t1 > t0) {
+    const ix0 = bx + dx * t0, iw0 = bw + dw * t0;
+    const ix1 = bx + dx * t1, iw1 = bw + dw * t1;
+    ctx.strokeStyle = steep ? '#64ddf5' : '#ffcf74';
+    ctx.lineWidth = 4;
+    ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.moveTo(X(ix0), Y(iw0)); ctx.lineTo(X(ix1), Y(iw1)); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Glowing cut endpoints
+    [[ix0, iw0], [ix1, iw1]].forEach(([px, pw]) => {
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(X(px), Y(pw), 5, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  if (steep) {
+    prismStatus.className = 'status-banner status-warn';
+    prismStatus.innerHTML = `⚠️ <b>触发奇异点兜底！</b> |planeN.w| = ${Math.abs(nw).toFixed(4)} &lt; 0.015，GPU 除法已失效 → 自动切换到 <code>prism.js</code> CPU 双精度 9 边求交！`;
+  } else {
+    prismStatus.className = 'status-banner status-ok';
+    prismStatus.innerHTML = `✓ <b>GPU Shader 高速路径</b>：planeN.w = ${nw.toFixed(3)}，顶点直接反解 vW，超出 [span.x, span.y] 的红色区域由片元 <code>discard</code> 削掉。`;
+  }
+}
+prismAng.addEventListener('input', drawLab3B);
+prismOff.addEventListener('input', drawLab3B);
+pangBtns.forEach(b => b.addEventListener('click', () => { prismAng.value = b.dataset.pang; drawLab3B(); }));
+
+// ==================== LAB 4A: 5-Pass Pipeline Explorer ====================
+const PASSES = [
+  {
+    idx: 'PASS 01', name: '阴影深度图', out: '2048×2048 Depth',
+    title: 'Shadow Map Pass（将太阳投影到当前 3D 切片）',
+    desc: '把太阳的世界方向投影到当前 3D 切片的基向量 (e₀, e₁, e₂) 上，用正交相机把切片后的建筑与家具渲染进 2048×2048 深度缓冲。只有当切片或姿态发生变化时才重绘（shadowKey 缓存优化），静止时零开销。',
+    without: '没有此 Pass，室内将失去窗框投射在地板上的硬朗日光，且后处理阶段的丁达尔体积光柱也会消失。',
+    code: `// view.js\nconst sun = q.axes.slice(0,3).map(a => light.x*a[0]+light.y*a[1]+light.z*a[2]);\nrenderer.setRenderTarget(shadow);\nscene.overrideMaterial = steep ? cutDepth : depth;\nrenderer.render(scene, shade);`
+  },
+  {
+    idx: 'PASS 02', name: 'HDR 主渲染', out: 'HalfFloat + ZBuf',
+    title: 'HDR Main Pass（4D 天空 + PBR 材质 + 星核浮尘）',
+    desc: '先用全屏四边形渲染 4D 射线天空、预烘焙体积云、远山与湖水倒影；接着渲染家具（GPU 裁剪或 CPU 棱柱）与四面体切出的建筑本体，应用 GGX PBR 与 2×2 双线性 PCF 阴影；最后叠加自发光星核与 4D 空间浮尘粒子。全部输出到半浮点 HDR 纹理，允许亮度超过 1.0。',
+    without: '如果直接用 8-bit LDR 渲染，太阳、台灯和星核的高光会被截断成死白，后续的 Bloom 和电影色调映射都无从谈起。',
+    code: `// view.js\nrenderer.setRenderTarget(hdr); renderer.clear();\nrenderer.render(sky, camera);      // 4D 射线天空与湖水\nrenderer.render(scene, camera);    // 家具与树木\nrenderer.render(building, camera); // 四面体切片建筑\nrenderer.render(extras, camera);   // 星核与 4D 浮尘`
+  },
+  {
+    idx: 'PASS 03', name: 'Bloom 辉光', out: '1/4 分辨率 Ping-Pong',
+    title: 'Separable Gaussian Bloom（双 Pass 高斯分离模糊）',
+    desc: '把 HDR 帧缓冲降采样到 1/4 宽高，第一遍水平模糊同时减去高光阈值（high = 0.78），只提取太阳边缘、灯罩、黄铜强高光和发光星核；第二遍垂直模糊，得到柔和的光学溢光纹理 bloom。',
+    without: '台灯灯罩、窗外落日和星核边缘会显得干硬，缺少光学镜头下的温暖光晕。',
+    code: `// shaders.js (blurFrag)\nvec3 tap(vec2 p){\n  vec3 c = texture2D(img, p).rgb;\n  return min(vec3(7.), max(c - vec3(high), vec3(0.)));\n}`
+  },
+  {
+    idx: 'PASS 04', name: '后处理合成', out: 'SSAO + 体积光 + ACES',
+    title: 'Composite Post Pass（SSAO + 丁达尔光柱 + 色调映射）',
+    desc: '从深度图 zBuffer 还原像素位置并用 dFdx/dFdy 反推法线，螺旋采样 12 次算 SSAO 接触暗部；再沿相机视线步进 14 次采样 Shadow Map 叠加金色丁达尔光束；叠加 Bloom 后经 ACES 电影级色调映射压回 [0,1]，做 Gamma 校正与微小蓝噪点抖动防色带。',
+    without: '墙角和书桌底下会发飘，窗前标志性的斜射金色阳光柱消失，高对比场景会过曝发灰。',
+    code: `// shaders.js (postFrag)\nfor(int i=0; i<14; i++){\n  shaft += step(uvw.z, texture2D(shadowTex, uvw.xy).r);\n  uvw += stepS;\n}\ncol = aces(col * 0.806);`
+  },
+  {
+    idx: 'PASS 05', name: 'FXAA 抗锯齿', out: '最终屏幕画面',
+    title: 'FXAA Pass（快速近似抗锯齿）',
+    desc: '因为主渲染使用了自定义 HDR 离屏目标而非浏览器默认 MSAA，最后一遍对色调映射后的 LDR 图像执行改良版 FXAA（固定 textureLod 0 避免邻域步数不同导致导数未定义），平滑建筑轮廓、窗格与星核细线锯齿。',
+    without: '旋转的细黄铜线框、超立方体边缘和斜切门框会出现明显的像素阶梯闪烁。',
+    code: `// view.js\nrenderer.setRenderTarget(null);\nrenderer.render(smooth, camera); // 输出到屏幕 Canvas`
+  }
+];
+
+const pipeTrack = document.getElementById('pipeTrack');
+const passDetail = document.getElementById('passDetail');
+let activePass = 0;
+function renderPasses() {
+  pipeTrack.innerHTML = '';
+  PASSES.forEach((ps, i) => {
+    const b = document.createElement('button');
+    b.className = 'pass-node' + (i === activePass ? ' active' : '');
+    b.innerHTML = `<div class="pass-idx">${ps.idx}</div><div class="pass-name">${ps.name}</div><div class="pass-out">${ps.out}</div>`;
+    b.addEventListener('click', () => { activePass = i; renderPasses(); });
+    pipeTrack.appendChild(b);
+  });
+  const cur = PASSES[activePass];
+  passDetail.innerHTML = `
+    <div>
+      <h3 style="margin:0 0 8px;font:600 18px var(--serif);color:var(--gold-bright)">${cur.title}</h3>
+      <p style="margin:0 0 12px;font-size:14px;color:var(--ink-soft)">${cur.desc}</p>
+      <div class="status-banner status-warn" style="margin:0;font-size:12.5px"><b>如果去掉这一步：</b>${cur.without}</div>
+    </div>
+    <pre style="margin:0">${cur.code.replace(/</g,'&lt;')}</pre>
+  `;
+}
+renderPasses();
+
+// ==================== LAB 4B: 4D Ray Sky & Water Simulator ====================
+const c4Sky = document.getElementById('c4Sky');
+const skyW = document.getElementById('skyW');
+const skyTilt = document.getElementById('skyTilt');
+const skyWVal = document.getElementById('skyWVal');
+const skyTiltVal = document.getElementById('skyTiltVal');
+const c4SkyStat = document.getElementById('c4SkyStat');
+const skyPresetBtns = [...document.querySelectorAll('[data-sw]')];
+
+function smoothstep(e0, e1, x) {
+  const t = unit((x - e0) / (e1 - e0));
+  return t * t * (3 - 2 * t);
+}
+function lerp3(a, b, t) { return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]; }
+
+function drawLab4Sky(timeSec = 0) {
+  const { ctx, w, h } = fitCanvas(c4Sky);
+  const ew = +skyW.value, deg = +skyTilt.value;
+  skyWVal.textContent = (ew >= 0 ? '+' : '') + ew.toFixed(2);
+  skyTiltVal.textContent = deg + '°';
+  c4SkyStat.textContent = `eyeW = ${ew >= 0 ? '+' : ''}${ew.toFixed(2)} · XW = ${deg}° · ray4.w ∈ [${(-Math.sin(deg*Math.PI/180)*0.7).toFixed(2)}, ${(Math.sin(deg*Math.PI/180)*0.7).toFixed(2)}]`;
+  skyPresetBtns.forEach(b => b.classList.toggle('active', Math.abs(+b.dataset.sw - ew) < 0.08 && Math.abs(+b.dataset.st - deg) < 2));
+
+  const th = deg * Math.PI / 180;
+  const cth = Math.cos(th), sth = Math.sin(th);
+  const horiz = h * 0.62;
+
+  // Render columns cleanly (fast 2D simulation of skyFrag)
+  const cols = Math.min(240, Math.floor(w / 3));
+  const cw = w / cols + 1;
+  for (let i = 0; i < cols; i++) {
+    const u = i / (cols - 1);
+    const rx = (u * 2 - 1) * 1.15;
+    const rz = -1.0;
+    const invL = 1 / Math.hypot(rx, rz);
+    const dx = rx * invL, dz = rz * invL;
+    // Rotate XW: ray4.x = dx*cos, ray4.w = dx*sin
+    const r4w = dx * sth;
+    const phase = smoothstep(1.13, 3.43, ew + r4w * 11.0);
+    const pole = smoothstep(0.74, 0.99, Math.abs(r4w));
+
+    const dayTop = [32, 78, 128], dayHor = [238, 152, 92];
+    const nightTop = [6, 18, 42], nightHor = [22, 66, 98];
+    const poleCol = lerp3([54, 24, 14], [10, 26, 52], phase);
+
+    let topC = lerp3(dayTop, nightTop, phase);
+    let horC = lerp3(dayHor, nightHor, phase);
+    topC = lerp3(topC, poleCol, pole);
+    horC = lerp3(horC, poleCol, pole);
+
+    const g = ctx.createLinearGradient(0, 0, 0, horiz);
+    g.addColorStop(0, `rgb(${topC[0]|0},${topC[1]|0},${topC[2]|0})`);
+    g.addColorStop(1, `rgb(${horC[0]|0},${horC[1]|0},${horC[2]|0})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(i * (w / cols), 0, cw, horiz + 1);
+
+    // Aurora ribbon when phase > 0.08
+    if (phase > 0.06 && pole < 0.85) {
+      const wave = 0.24 + 0.09 * Math.sin(u * 12 + timeSec * 0.7) + 0.05 * Math.cos(u * 25 - timeSec * 0.5);
+      const ay = horiz * wave;
+      const ag = ctx.createLinearGradient(0, ay - 38, 0, ay + 48);
+      const alpha = phase * (1 - pole) * 0.65;
+      ag.addColorStop(0, 'rgba(65,75,210,0)');
+      ag.addColorStop(0.45, `rgba(38,225,168,${alpha.toFixed(3)})`);
+      ag.addColorStop(0.75, `rgba(80,145,235,${(alpha*0.45).toFixed(3)})`);
+      ag.addColorStop(1, 'rgba(38,225,168,0)');
+      ctx.fillStyle = ag;
+      ctx.fillRect(i * (w / cols), ay - 38, cw, 86);
+    }
+
+    // Water reflection (mirrored & rippled below horizon)
+    const wg = ctx.createLinearGradient(0, horiz, 0, h);
+    const wTop = lerp3([185, 118, 72], [20, 62, 88], phase);
+    const wBot = lerp3([16, 48, 60], [6, 20, 34], phase);
+    wg.addColorStop(0, `rgb(${lerp3(wTop, poleCol, pole).map(v=>v|0).join(',')})`);
+    wg.addColorStop(1, `rgb(${lerp3(wBot, poleCol, pole).map(v=>v|0).join(',')})`);
+    ctx.fillStyle = wg;
+    ctx.fillRect(i * (w / cols), horiz, cw, h - horiz);
+
+    // Subtle mountain silhouette on horizon
+    const mHeight = (24 + Math.sin(u * 19 + 1.2) * 14 + Math.cos(u * 43) * 7) * (1 - pole * 0.85);
+    const mCol = lerp3([72, 86, 112], [14, 30, 56], phase);
+    ctx.fillStyle = `rgba(${mCol[0]|0},${mCol[1]|0},${mCol[2]|0},0.85)`;
+    ctx.fillRect(i * (w / cols), horiz - mHeight, cw, mHeight + 1);
+    // Reflected mountain in lake
+    ctx.fillStyle = `rgba(${mCol[0]|0},${mCol[1]|0},${mCol[2]|0},0.35)`;
+    ctx.fillRect(i * (w / cols), horiz, cw, mHeight * 0.82);
+  }
+
+  // Sun disk (visible on daytime side)
+  const sunU = 0.34;
+  const sunR4w = ((sunU * 2 - 1) * 1.15 / Math.hypot((sunU * 2 - 1) * 1.15, -1)) * sth;
+  const sunPhase = smoothstep(1.13, 3.43, ew + sunR4w * 11.0);
+  const sunVis = (1 - sunPhase) * (1 - smoothstep(0.74, 0.96, Math.abs(sunR4w)));
+  if (sunVis > 0.05) {
+    const sx = sunU * w, sy = horiz * 0.56;
+    const sg = ctx.createRadialGradient(sx, sy, 4, sx, sy, 62);
+    sg.addColorStop(0, `rgba(255,244,205,${sunVis})`);
+    sg.addColorStop(0.28, `rgba(255,180,96,${sunVis * 0.55})`);
+    sg.addColorStop(1, 'rgba(255,160,80,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(sx, sy, 62, 0, Math.PI * 2); ctx.fill();
+    // Specular water shimmer under sun
+    for (let k = 0; k < 14; k++) {
+      const yy = horiz + 5 + k * ((h - horiz) / 15);
+      const sw = 18 + k * 4 + Math.sin(timeSec * 3 + k) * 6;
+      ctx.fillStyle = `rgba(255,204,126,${(sunVis * (0.45 - k * 0.025)).toFixed(3)})`;
+      ctx.fillRect(sx - sw * 0.5 + Math.sin(timeSec * 2 + k * 1.7) * 5, yy, sw, 2.2);
+    }
+  }
+
+  // Stars on night / pole side
+  for (let s = 0; s < 95; s++) {
+    const su = (Math.sin(s * 127.1) * 43758.5453) % 1;
+    const sv = (Math.sin(s * 269.5) * 43758.5453) % 1;
+    const u = Math.abs(su), y = Math.abs(sv) * (horiz - 16);
+    const rx = (u * 2 - 1) * 1.15;
+    const r4w = (rx / Math.hypot(rx, -1)) * sth;
+    const ph = smoothstep(1.13, 3.43, ew + r4w * 11.0);
+    const po = smoothstep(0.74, 0.98, Math.abs(r4w));
+    const vis = Math.max(ph, po);
+    if (vis > 0.15) {
+      ctx.fillStyle = `rgba(225,244,255,${(vis * (0.45 + 0.55 * Math.sin(timeSec * 2 + s))).toFixed(2)})`;
+      ctx.fillRect(u * w, y, 1.8, 1.8);
+    }
+  }
+
+  // Subtle horizontal wave lines on lake
+  ctx.strokeStyle = 'rgba(255,240,210,0.08)';
+  ctx.lineWidth = 1;
+  for (let y = horiz + 6; y < h; y += 7) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+}
+
+skyW.addEventListener('input', () => drawLab4Sky(performance.now() * 0.001));
+skyTilt.addEventListener('input', () => drawLab4Sky(performance.now() * 0.001));
+skyPresetBtns.forEach(b => b.addEventListener('click', () => {
+  skyW.value = b.dataset.sw; skyTilt.value = b.dataset.st;
+  drawLab4Sky(performance.now() * 0.001);
+}));
+
+// ==================== VOLUMETRIC LAB: REAL WEBGL2 4D -> 3D SLICER ====================
+(function initVolumetricLab() {
+  const c4 = document.getElementById('cVol4D');
+  const c3 = document.getElementById('cVol3D');
+  const box3 = document.getElementById('vol3DBox');
+  const stat3 = document.getElementById('vol3DStat');
+  const explainEl = document.getElementById('volExplain');
+  const formulaEl = document.getElementById('volFormulaTag');
+  const presetsEl = document.getElementById('volPresets');
+  const wIn = document.getElementById('volW'), wOut = document.getElementById('volWVal');
+  const xwIn = document.getElementById('volXW'), xwOut = document.getElementById('volXWVal');
+  const ywIn = document.getElementById('volYW'), ywOut = document.getElementById('volYWVal');
+  const btnColorW = document.getElementById('volColorWBtn');
+  const btnWire = document.getElementById('volWireBtn');
+  const btnSpin = document.getElementById('volSpinBtn');
+  const btnScan = document.getElementById('volScanBtn');
+  const modelBtns = [...document.querySelectorAll('[data-vol]')];
+
+  let curModel = 'torus';
+  let volW = 0, volXW = 0, volYW = 0;
+  let colorByW = true, showWire = false, autoSpin3D = true, autoScanW = false, scanDir = 1;
+  let camYaw = 0.62, camPitch = 0.42, camDist = 4.35;
+  let dirtySlice = true, triCount = 0, sliceMs = 0;
+
+  const MODELS = {
+    torus: {
+      wMin: -1.45, wMax: 1.45, wScale: 1.35, defaultDist: 4.35,
+      formula: 'F(x,y,z,w) = √((√(z² + w²) − 0.92)² + x² + y²) − 0.42',
+      explain: '<b>观察指南：</b>当前把 4D 环面放在 (Z, W) 平面里。<code>XW = 0°</code> 水平切它，你在 3D 里看到的是<b>两颗悬浮的实心 3D 球</b>（扫过 W 时会从 1 颗裂成 2 颗再合拢）；当你把 <code>XW</code> 转到 <b>90°</b>，切片改含 (W, Y, Z)，同一个 4D 物体会融合变成一个完整的 <b>3D 甜甜圈</b>！',
+      presets: [
+        { label: '水平切 · 两颗 3D 球 (XW 0°)', w: 0, xw: 0, yw: 0 },
+        { label: '边界切 · 合并成 1 颗卵球 (W +0.92)', w: 0.92, xw: 0, yw: 0 },
+        { label: '斜切过渡 · 双弧合拢 (XW 58°)', w: 0, xw: 58, yw: 0 },
+        { label: '★ 一键转到 XW = 90° → 3D 甜甜圈!', w: 0, xw: 90, yw: 0, cyan: true }
+      ]
+    },
+    room: {
+      wMin: -2.4, wMax: 2.4, wScale: 2.55, defaultDist: 4.7,
+      formula: 'Meridian 实心 4D 天文台 · Freudenthal 6-四面体实时剖分（cells.js 同源算法）',
+      explain: '<b>观察指南：</b>这是真正的<b>带厚度 3D 立体房间模型</b>（前墙、门洞内壁、侧墙、地板与拱形天窗穹顶）。先拖拽右侧 360° 看立体结构，再点「<b>★ XW 40° 跨时空斜切</b>」——你会看到<b>房间左半边是中门/圆窗（橙色 W&lt;0），右半边同时变成了双门（青色 W&gt;0）</b>，无缝焊成一座奇异的 3D 建筑！',
+      presets: [
+        { label: '中门立体截面 (W −1.64)', w: -1.64, xw: 0, yw: 0 },
+        { label: '圆窗立体截面 (W 0.00)', w: 0, xw: 0, yw: 0 },
+        { label: '双门立体截面 (W +1.64)', w: 1.64, xw: 0, yw: 0 },
+        { label: '★ XW 40° 跨时空斜切房间!', w: 0, xw: 40, yw: 0, cyan: true }
+      ]
+    },
+    branch: {
+      wMin: -1.45, wMax: 1.45, wScale: 1.35, defaultDist: 4.35,
+      formula: '4D Y-型分叉体：smin(胶囊A, 胶囊B) 在 W>0 处分裂为双通道',
+      explain: '<b>观察指南：</b>想象一条“四维裤子”：在 <code>W &lt; 0</code> 是一根粗管道，往 <code>W &gt; 0</code> 分叉成两条管道。拖动 W 从 −1.0 到 +0.9，亲眼看着一个实心 <b>3D 球拉长成花生、收腰、啪地断开变成两颗独立的 3D 球</b>！',
+      presets: [
+        { label: 'W −0.95 · 单颗 3D 球', w: -0.95, xw: 0, yw: 0 },
+        { label: 'W +0.05 · 3D 花生收腰', w: 0.05, xw: 0, yw: 0 },
+        { label: 'W +0.85 · 分裂为双球', w: 0.85, xw: 0, yw: 0 },
+        { label: '★ 斜切分叉口 (XW 48°)', w: 0.1, xw: 48, yw: 0, cyan: true }
+      ]
+    },
+    sphere: {
+      wMin: -1.45, wMax: 1.45, wScale: 1.35, defaultDist: 4.2,
+      formula: 'F(x,y,z,w) = √(x² + y² + z² + w²) − 1.25 （四维超球体）',
+      explain: '<b>观察指南：</b>切 3D 橙子得到 2D 圆盘；切 4D 超球体得到一个在 3D 空间里<b>凭空出现、膨大、再坍缩消失的实心 3D 球</b>（半径 r = √(R² − W²)）。无论怎么转 XW / YW，因为超球体四维各向同性，切出来永远是正球体，但表面 W 颜色梯度会随切刀倾斜！',
+      presets: [
+        { label: 'W −1.10 · 初现小球', w: -1.10, xw: 0, yw: 0 },
+        { label: 'W 0.00 · 最大 3D 球', w: 0, xw: 0, yw: 0 },
+        { label: 'W +0.85 · 收缩中', w: 0.85, xw: 0, yw: 0 },
+        { label: '★ 斜切看 W 色彩梯度 (XW 55°)', w: 0, xw: 55, yw: 25, cyan: true }
+      ]
+    }
+  };
+
+  // ---------- Exact cells.js Freudenthal 6-Tet Builder for 3D Miniature Observatory ----------
+  function buildMiniObservatory() {
+    const coords = [], tets = [], blocks = [];
+    function cube(o, a, b, c) {
+      const end = o + a + b + c;
+      tets.push(
+        o, o+a, o+a+b, end,  o, o+a, o+a+c, end,
+        o, o+b, o+b+a, end,  o, o+b, o+b+c, end,
+        o, o+c, o+c+a, end,  o, o+c, o+c+b, end
+      );
+    }
+    const SC = 0.235; // scale meters -> [-1.5, +1.5]
+    function solid(stations, rgb, point, U = 1, V = 1, R = 1, loop = false) {
+      const start = coords.length / 4, du = 1, dv = U + 1, dr = dv * (V + 1), dw = dr * (R + 1);
+      let prev;
+      for (let j = 0; j < stations.length; j++) {
+        const min = [Infinity, Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity, -Infinity];
+        for (let k = 0; k <= R; k++) for (let y = 0; y <= V; y++) for (let x = 0; x <= U; x++) {
+          const raw = point(loop && x === U ? 0 : x / U, y / V, k / R, stations[j]);
+          // Map (X, Y, Z, W) -> centered miniature 3D coords + real W
+          const p = [raw[0] * SC, (raw[1] - 2.3) * SC, (raw[2] + 1.2) * SC, raw[3]];
+          for (let t = 0; t < 4; t++) {
+            coords.push(p[t]);
+            if (p[t] < min[t]) min[t] = p[t];
+            if (p[t] > max[t]) max[t] = p[t];
+          }
+        }
+        if (j) {
+          const o = start + (j - 1) * dw, index = tets.length;
+          for (let x = 0; x < U; x++) for (let y = 0; y < V; y++) {
+            const z = o + x + y * dv;
+            cube(z, du, dv, dw); cube(z + R * dr, du, dv, dw);
+            for (let k = 0; k < R; k++) {
+              if (j === 1) cube(z + k * dr, du, dv, dr);
+              if (j === stations.length - 1) cube(z + k * dr + dw, du, dv, dr);
+            }
+          }
+          for (let k = 0; k < R; k++) {
+            for (let x = 0; x < U; x++) {
+              const z = o + x + k * dr;
+              cube(z, du, dr, dw); cube(z + V * dv, du, dr, dw);
+            }
+            if (!loop) for (let y = 0; y < V; y++) {
+              const z = o + y * dv + k * dr;
+              cube(z, dv, dr, dw); cube(z + U, dv, dr, dw);
+            }
+          }
+          const center = [], half = [];
+          for (let t = 0; t < 4; t++) {
+            const a = Math.min(min[t], prev.min[t]), b = Math.max(max[t], prev.max[t]);
+            center.push((a + b) * 0.5); half.push((b - a) * 0.5);
+          }
+          blocks.push({ rgb, center, half, index, end: tets.length, o, count: dw * 2 });
+        }
+        prev = { min, max };
+      }
+    }
+
+    const wStations = [-2.55, -2.2, -1.9, -1.64, -1.25, -0.8, -0.35, 0, 0.35, 0.8, 1.25, 1.64, 1.95, 2.25, 2.55];
+    const stations = wStations.map(w => {
+      const s = knot(w);
+      const bend = Math.sin(1.28 * w), flare = 1 - Math.cos(w * 1.34);
+      return {
+        ...s,
+        front: -4.35 + 0.67 * bend - 0.27 * flare,
+        back: 2.35 + 0.29 * flare - 0.19 * bend,
+        slit: unit(0.064 + 0.47 * flare + 0.4 * (1 - s.f)),
+        crest: 0.64 + 0.86 * flare - 0.31 * bend
+      };
+    });
+    const contour = (x, p) => Math.sign(x) * Math.pow(Math.abs(x) < 1e-10 ? 0 : Math.abs(x), 2 / p.power);
+    const TAU = Math.PI * 2;
+
+    // 1. Thick Front Wall (left, center, right superellipse panels) + brass rims
+    for (const side of [-1, 0, 1]) {
+      const list = stations.map(s => ({ ...s, ...panelOf(s, side) }));
+      const segs = side ? 16 : 28;
+      solid(list, side ? [0.16, 0.38, 0.40] : [0.13, 0.32, 0.36], (u, v, r, s) => {
+        const a = u * TAU, x = Math.cos(a), y = Math.sin(a), t = 1 / Math.max(Math.abs(x), Math.abs(y));
+        const X = s.center + mix(contour(x, s) * s.radius, x * t * s.half, v);
+        const Y = mix(s.cy + contour(y, s) * s.ry, s.h * (1 + t * y) * 0.5, v);
+        return [X, Y * s.f, s.front + (r - 0.5) * 0.44, s.w];
+      }, segs, 1, 1, true);
+      // Brass rim around opening
+      const bScale = side ? 0.62 : 1.0;
+      solid(list, [0.91, 0.71, 0.36], (u, v, r, s) => {
+        const a = u * TAU, b = mix(0, 0.19, v) * bScale;
+        return [
+          s.center + contour(Math.cos(a), s) * (s.radius + b),
+          (s.cy + contour(Math.sin(a), s) * (s.ry + b)) * s.f,
+          s.front + (r * 2 - 1) * 0.27, s.w
+        ];
+      }, segs, 1, 1, true);
+    }
+    // 2. Left & Right Side Walls (lower wall + upper lintel leaving open side window bay)
+    for (const side of [-1, 1]) {
+      solid(stations, [0.15, 0.35, 0.37], (u, v, r, s) => [
+        s.cx + side * s.rx + (r - 0.5) * 0.28, v * 1.25 * s.f, mix(s.front, s.back, u), s.w
+      ], 2, 1, 1, false);
+      solid(stations, [0.15, 0.35, 0.37], (u, v, r, s) => [
+        s.cx + side * s.rx + (r - 0.5) * 0.28, mix(s.h - 0.95, s.h, v) * s.f, mix(s.front, s.back, u), s.w
+      ], 2, 1, 1, false);
+      // Curved vaulted roof with moving skylight slit
+      solid(stations, [0.36, 0.21, 0.15], (u, v, r, s) => {
+        const uu = mix(s.slit, 1, u);
+        const roof = s.h + s.crest * (1 - uu * uu);
+        return [s.cx + side * s.rx * uu, (roof + r * 0.24) * s.f, mix(s.front, s.back, v), s.w];
+      }, 6, 1, 1, false);
+      // Golden skylight trim strip
+      solid(stations, [0.95, 0.77, 0.42], (u, v, r, s) => {
+        const uu = s.slit + (u - 0.5) * 0.03;
+        const roof = s.h + s.crest * (1 - uu * uu);
+        return [s.cx + side * s.rx * uu, (roof + (r - 0.2) * 0.28) * s.f, mix(s.front, s.back, v), s.w];
+      }, 1, 1, 1, false);
+    }
+    // 3. Thick Wooden Floor Slab
+    solid(stations, [0.58, 0.33, 0.19], (u, v, r, s) => [
+      s.cx + (u * 2 - 1) * (s.rx + 0.18), (-0.26 + r * 0.28) * s.f, mix(s.front - 0.25, s.back + 0.1, v), s.w
+    ], 2, 1, 1, false);
+
+    return { points: new Float64Array(coords), cells: new Uint32Array(tets), blocks, dist: new Float64Array(coords.length / 4) };
+  }
+  const miniRoom = buildMiniObservatory();
+
+  // ---------- 4D Implicit SDF Evaluators ----------
+  function smin(a, b, k) {
+    const h = Math.max(k - Math.abs(a - b), 0) / k;
+    return Math.min(a, b) - h * h * k * 0.25;
+  }
+  function sdCapsule4(px, py, pz, pw, ax, ay, az, aw, bx, by, bz, bw, r) {
+    const pax = px - ax, pay = py - ay, paz = pz - az, paw = pw - aw;
+    const bax = bx - ax, bay = by - ay, baz = bz - az, baw = bw - aw;
+    const h = unit((pax*bax + pay*bay + paz*baz + paw*baw) / (bax*bax + bay*bay + baz*baz + baw*baw));
+    const dx = pax - bax * h, dy = pay - bay * h, dz = paz - baz * h, dw = paw - baw * h;
+    return Math.sqrt(dx*dx + dy*dy + dz*dz + dw*dw) - r;
+  }
+  function evalSDF(model, x, y, z, w) {
+    if (model === 'torus') {
+      const q = Math.sqrt(z * z + w * w) - 0.92;
+      return Math.sqrt(q * q + x * x + y * y) - 0.42;
+    }
+    if (model === 'branch') {
+      const d1 = sdCapsule4(x, y, z, w, 0, 0, 0, -0.95, -0.92, 0, 0, 0.92, 0.40);
+      const d2 = sdCapsule4(x, y, z, w, 0, 0, 0, -0.95,  0.92, 0, 0, 0.92, 0.40);
+      return smin(d1, d2, 0.36);
+    }
+    return Math.sqrt(x * x + y * y + z * z + w * w) - 1.24;
+  }
+
+  // ---------- 4D Basis Builder for Vol Lab ----------
+  function volBasis() {
+    const axes = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]];
+    const apply = (i, j, deg) => {
+      const th = deg * Math.PI / 180;
+      if (!th) return;
+      const a = axes[i], b = axes[j], c = Math.cos(th), s = Math.sin(th);
+      for (let h = 0; h < 4; h++) { const t = a[h]*c + b[h]*s; b[h] = b[h]*c - a[h]*s; a[h] = t; }
+    };
+    apply(0, 3, volXW);
+    apply(1, 3, volYW);
+    return axes;
+  }
+
+  // ---------- Slice Output Buffer (stride = 10 floats: pos3, rgb3, w1, bary3) ----------
+  const STRIDE = 10;
+  let vBuf = new Float32Array(STRIDE * 36000);
+  let vUsed = 0;
+  function ensureBuf(addFloats) {
+    if (vUsed + addFloats > vBuf.length) {
+      const next = new Float32Array(vBuf.length * 2);
+      next.set(vBuf); vBuf = next;
+    }
+  }
+  function pushTri(ax, ay, az, aw, bx, by, bz, bw, cx, cy, cz, cw, r, g, b) {
+    ensureBuf(30);
+    let o = vUsed;
+    vBuf[o++]=ax; vBuf[o++]=ay; vBuf[o++]=az; vBuf[o++]=r; vBuf[o++]=g; vBuf[o++]=b; vBuf[o++]=aw; vBuf[o++]=1; vBuf[o++]=0; vBuf[o++]=0;
+    vBuf[o++]=bx; vBuf[o++]=by; vBuf[o++]=bz; vBuf[o++]=r; vBuf[o++]=g; vBuf[o++]=b; vBuf[o++]=bw; vBuf[o++]=0; vBuf[o++]=1; vBuf[o++]=0;
+    vBuf[o++]=cx; vBuf[o++]=cy; vBuf[o++]=cz; vBuf[o++]=r; vBuf[o++]=g; vBuf[o++]=b; vBuf[o++]=cw; vBuf[o++]=0; vBuf[o++]=0; vBuf[o++]=1;
+    vUsed = o;
+  }
+
+  const mtPatterns = Array.from({length: 16}, (_, bits) => {
+    const a = [], b = [];
+    for (let i = 0; i < 4; i++) (bits & (1 << i) ? a : b).push(i);
+    if (!a.length || !b.length) return [];
+    if (a.length === 2) return [a[0],b[0], a[0],b[1], a[1],b[1], a[1],b[0]];
+    const [one, other] = a.length === 1 ? [a, b] : [b, a];
+    return other.flatMap(i => [one[0], i]);
+  });
+
+  // Freudenthal 6-tet local corner offsets inside a 3D grid cell
+  const CUBE_TETS = [
+    [0,1,3,7], [0,1,5,7], [0,2,3,7], [0,2,6,7], [0,4,5,7], [0,4,6,7]
+  ];
+  const GN = 24, GP = GN + 1;
+  const gridF = new Float32Array(GP * GP * GP);
+  const gridW = new Float32Array(GP * GP * GP);
+  const hitPos = new Float32Array(16); // 4 hits * (u,v,z,w)
+
+  function rebuildSlice() {
+    const t0 = performance.now();
+    vUsed = 0;
+    const axes = volBasis();
+    const e0 = axes[0], e1 = axes[1], e2 = axes[2], n = axes[3];
+
+    if (curModel === 'room') {
+      // Exact cells.js Marching Tetrahedra against 4D hyperplane n·X = volW * n_scale
+      // Note: room X,Y,Z are scaled by 0.235 while W is in [-2.55, 2.55].
+      // To make XW rotation behave proportionally in 4D, map W by 0.48 during dot test:
+      const WS = 0.48;
+      const nx = n[0], ny = n[1], nz = n[2], nw = n[3] * WS;
+      const h = volW * WS;
+      const { points, cells, blocks, dist } = miniRoom;
+      const hit4 = new Float64Array(16);
+      for (const blk of blocks) {
+        const a = blk.center, b = blk.half;
+        const sep = nx*a[0] + ny*a[1] + nz*a[2] + nw*a[3] - h;
+        if (Math.abs(sep) > Math.abs(nx)*b[0] + Math.abs(ny)*b[1] + Math.abs(nz)*b[2] + Math.abs(nw)*b[3] + 1e-7) continue;
+        const last = blk.o + blk.count;
+        for (let i = blk.o; i < last; i++) {
+          const k = i * 4;
+          const d = nx*points[k] + ny*points[k+1] + nz*points[k+2] + nw*points[k+3] - h;
+          dist[i] = Math.abs(d) < 1e-9 ? 0 : d;
+        }
+        const [cr, cg, cb] = blk.rgb;
+        for (let t = blk.index; t < blk.end; t += 4) {
+          const bits = (dist[cells[t]]<0) | ((dist[cells[t+1]]<0)<<1) | ((dist[cells[t+2]]<0)<<2) | ((dist[cells[t+3]]<0)<<3);
+          if (!bits || bits === 15) continue;
+          const edges = mtPatterns[bits];
+          for (let r = 0; r < edges.length; r += 2) {
+            let i = cells[t + edges[r]], j = cells[t + edges[r+1]];
+            if (i > j) { const tmp = i; i = j; j = tmp; }
+            const u = dist[i] / (dist[i] - dist[j]);
+            const ki = i * 4, kj = j * 4;
+            const px = points[ki]   + u * (points[kj]   - points[ki]);
+            const py = points[ki+1] + u * (points[kj+1] - points[ki+1]);
+            const pz = points[ki+2] + u * (points[kj+2] - points[ki+2]);
+            const pw = points[ki+3] + u * (points[kj+3] - points[ki+3]);
+            // Project 4D point into 3D slice basis (e0, e1, e2)
+            const pwS = pw * WS;
+            hit4[r*2]   = e0[0]*px + e0[1]*py + e0[2]*pz + e0[3]*pwS;
+            hit4[r*2+1] = e1[0]*px + e1[1]*py + e1[2]*pz + e1[3]*pwS;
+            hit4[r*2+2] = e2[0]*px + e2[1]*py + e2[2]*pz + e2[3]*pwS;
+            hit4[r*2+3] = pw; // store true W for color-by-W mode!
+          }
+          pushTri(hit4[0],hit4[1],hit4[2],hit4[3], hit4[4],hit4[5],hit4[6],hit4[7], hit4[8],hit4[9],hit4[10],hit4[11], cr, cg, cb);
+          if (edges.length === 8) {
+            pushTri(hit4[0],hit4[1],hit4[2],hit4[3], hit4[8],hit4[9],hit4[10],hit4[11], hit4[12],hit4[13],hit4[14],hit4[15], cr, cg, cb);
+          }
+        }
+      }
+    } else {
+      // Implicit 4D SDF sampled on 24x24x24 3D slice grid + Marching Tetrahedra
+      const B = 1.52, step = (2 * B) / GN;
+      const ox = volW * n[0], oy = volW * n[1], oz = volW * n[2], ow = volW * n[3];
+      let idx = 0;
+      for (let kz = 0; kz <= GN; kz++) {
+        const z = -B + kz * step;
+        const zx = ox + z * e2[0], zy = oy + z * e2[1], zz = oz + z * e2[2], zw = ow + z * e2[3];
+        for (let ky = 0; ky <= GN; ky++) {
+          const y = -B + ky * step;
+          const yx = zx + y * e1[0], yy = zy + y * e1[1], yz = zz + y * e1[2], yw = zw + y * e1[3];
+          for (let kx = 0; kx <= GN; kx++) {
+            const x = -B + kx * step;
+            const wx = yx + x * e0[0], wy = yy + x * e0[1], wz = yz + x * e0[2], ww = yw + x * e0[3];
+            gridF[idx] = evalSDF(curModel, wx, wy, wz, ww);
+            gridW[idx] = ww;
+            idx++;
+          }
+        }
+      }
+      const rgb = curModel === 'torus' ? [0.89, 0.72, 0.42] : curModel === 'branch' ? [0.35, 0.78, 0.85] : [0.92, 0.63, 0.38];
+      const cu = new Float32Array(8), cv = new Float32Array(8), cz = new Float32Array(8);
+      const cf = new Float32Array(8), cw = new Float32Array(8);
+      const strideY = GP, strideZ = GP * GP;
+      for (let kz = 0; kz < GN; kz++) {
+        const z0 = -B + kz * step, z1 = z0 + step;
+        for (let ky = 0; ky < GN; ky++) {
+          const y0 = -B + ky * step, y1 = y0 + step;
+          for (let kx = 0; kx < GN; kx++) {
+            const o = kx + ky * strideY + kz * strideZ;
+            const f0 = gridF[o], f1 = gridF[o+1], f2 = gridF[o+strideY], f3 = gridF[o+strideY+1];
+            const f4 = gridF[o+strideZ], f5 = gridF[o+strideZ+1], f6 = gridF[o+strideZ+strideY], f7 = gridF[o+strideZ+strideY+1];
+            const neg = (f0<0)+(f1<0)+(f2<0)+(f3<0)+(f4<0)+(f5<0)+(f6<0)+(f7<0);
+            if (neg === 0 || neg === 8) continue;
+            const x0 = -B + kx * step, x1 = x0 + step;
+            cu[0]=x0;cv[0]=y0;cz[0]=z0;cf[0]=f0;cw[0]=gridW[o];
+            cu[1]=x1;cv[1]=y0;cz[1]=z0;cf[1]=f1;cw[1]=gridW[o+1];
+            cu[2]=x0;cv[2]=y1;cz[2]=z0;cf[2]=f2;cw[2]=gridW[o+strideY];
+            cu[3]=x1;cv[3]=y1;cz[3]=z0;cf[3]=f3;cw[3]=gridW[o+strideY+1];
+            cu[4]=x0;cv[4]=y0;cz[4]=z1;cf[4]=f4;cw[4]=gridW[o+strideZ];
+            cu[5]=x1;cv[5]=y0;cz[5]=z1;cf[5]=f5;cw[5]=gridW[o+strideZ+1];
+            cu[6]=x0;cv[6]=y1;cz[6]=z1;cf[6]=f6;cw[6]=gridW[o+strideZ+strideY];
+            cu[7]=x1;cv[7]=y1;cz[7]=z1;cf[7]=f7;cw[7]=gridW[o+strideZ+strideY+1];
+            for (let tt = 0; tt < 6; tt++) {
+              const tet = CUBE_TETS[tt];
+              const i0=tet[0], i1=tet[1], i2=tet[2], i3=tet[3];
+              const bits = (cf[i0]<0) | ((cf[i1]<0)<<1) | ((cf[i2]<0)<<2) | ((cf[i3]<0)<<3);
+              if (!bits || bits === 15) continue;
+              const edges = mtPatterns[bits];
+              for (let r = 0; r < edges.length; r += 2) {
+                const a = tet[edges[r]], b = tet[edges[r+1]];
+                const u = cf[a] / (cf[a] - cf[b]);
+                hitPos[r*2]   = cu[a] + u * (cu[b] - cu[a]);
+                hitPos[r*2+1] = cv[a] + u * (cv[b] - cv[a]);
+                hitPos[r*2+2] = cz[a] + u * (cz[b] - cz[a]);
+                hitPos[r*2+3] = cw[a] + u * (cw[b] - cw[a]);
+              }
+              pushTri(hitPos[0],hitPos[1],hitPos[2],hitPos[3], hitPos[4],hitPos[5],hitPos[6],hitPos[7], hitPos[8],hitPos[9],hitPos[10],hitPos[11], rgb[0], rgb[1], rgb[2]);
+              if (edges.length === 8) {
+                pushTri(hitPos[0],hitPos[1],hitPos[2],hitPos[3], hitPos[8],hitPos[9],hitPos[10],hitPos[11], hitPos[12],hitPos[13],hitPos[14],hitPos[15], rgb[0], rgb[1], rgb[2]);
+              }
+            }
+          }
+        }
+      }
+    }
+    triCount = vUsed / (STRIDE * 3);
+    sliceMs = performance.now() - t0;
+    dirtySlice = false;
+  }
+
+  // ---------- Pure WebGL2 3D Renderer (Zero External Dependencies) ----------
+  const gl = c3.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+  let progMesh, progLine, vaoMesh, vboMesh, vaoGrid, gridCount = 0;
+  function mkShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  function mkProg(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, mkShader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, mkShader(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return p;
+  }
+  if (gl) {
+    progMesh = mkProg(`#version 300 es
+      layout(location=0) in vec3 aPos;
+      layout(location=1) in vec3 aCol;
+      layout(location=2) in float aW;
+      layout(location=3) in vec3 aBary;
+      uniform mat4 uVP;
+      out vec3 vPos, vCol, vBary;
+      out float vW;
+      void main() {
+        vPos = aPos; vCol = aCol; vW = aW; vBary = aBary;
+        gl_Position = uVP * vec4(aPos, 1.0);
+      }`, `#version 300 es
+      precision highp float;
+      in vec3 vPos, vCol, vBary;
+      in float vW;
+      uniform vec3 uEye;
+      uniform float uColorW, uWire, uWScale;
+      out vec4 frag;
+      vec3 wPalette(float t) {
+        float u = clamp(t * 0.5 + 0.5, 0.0, 1.0);
+        vec3 warm = vec3(0.92, 0.45, 0.22);
+        vec3 mid  = vec3(0.95, 0.80, 0.46);
+        vec3 cool = vec3(0.28, 0.82, 0.96);
+        return u < 0.5 ? mix(warm, mid, u * 2.0) : mix(mid, cool, (u - 0.5) * 2.0);
+      }
+      void main() {
+        vec3 N = normalize(cross(dFdx(vPos), dFdy(vPos)) + vec3(0.0, 1e-7, 0.0));
+        vec3 V = normalize(uEye - vPos);
+        if (dot(N, V) < 0.0) N = -N;
+        vec3 L1 = normalize(vec3(0.62, 0.82, 0.55));
+        vec3 L2 = normalize(vec3(-0.75, 0.30, -0.58));
+        float d1 = max(0.0, dot(N, L1));
+        float d2 = max(0.0, dot(N, L2));
+        vec3 H = normalize(L1 + V);
+        float spec = pow(max(0.0, dot(N, H)), 32.0);
+        float fres = pow(1.0 - max(0.0, dot(N, V)), 3.0);
+        vec3 base = mix(vCol, wPalette(vW / uWScale), uColorW);
+        vec3 col = base * (0.28 + 0.14 * (0.5 + 0.5 * N.y))
+                 + base * vec3(1.05, 0.93, 0.78) * d1 * 0.82
+                 + base * vec3(0.45, 0.78, 0.96) * d2 * 0.34
+                 + vec3(1.0, 0.92, 0.76) * spec * 0.28
+                 + vec3(0.55, 0.85, 0.98) * fres * 0.16;
+        if (uWire > 0.5) {
+          vec3 fw = fwidth(vBary);
+          vec3 a3 = smoothstep(vec3(0.0), fw * 1.35, vBary);
+          float edge = 1.0 - min(min(a3.x, a3.y), a3.z);
+          col = mix(col, vec3(0.98, 0.94, 0.82), edge * 0.55);
+        }
+        frag = vec4(pow(clamp(col, 0.0, 1.0), vec3(0.92)), 1.0);
+      }`);
+
+    progLine = mkProg(`#version 300 es
+      layout(location=0) in vec3 aPos;
+      layout(location=1) in vec3 aCol;
+      uniform mat4 uVP;
+      out vec3 vCol;
+      void main() { vCol = aCol; gl_Position = uVP * vec4(aPos, 1.0); }`, `#version 300 es
+      precision highp float;
+      in vec3 vCol;
+      out vec4 frag;
+      void main() { frag = vec4(vCol, 1.0); }`);
+
+    vaoMesh = gl.createVertexArray();
+    gl.bindVertexArray(vaoMesh);
+    vboMesh = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboMesh);
+    const bp = STRIDE * 4;
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, bp, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, bp, 12);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, bp, 24);
+    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 3, gl.FLOAT, false, bp, 28);
+
+    // Subtle 3D floor grid & coordinate axes
+    const lines = [];
+    const addL = (x1,y1,z1, x2,y2,z2, r,g,b) => lines.push(x1,y1,z1,r,g,b, x2,y2,z2,r,g,b);
+    const gy = -1.36;
+    for (let i = -4; i <= 4; i++) {
+      const v = i * 0.45, c = i === 0 ? 0.22 : 0.11;
+      addL(-1.8, gy, v, 1.8, gy, v, c*0.9, c*1.15, c*1.2);
+      addL(v, gy, -1.8, v, gy, 1.8, c*0.9, c*1.15, c*1.2);
+    }
+    // Slice axes (u=gold, v=green, z=cyan) anchored at corner of floor
+    addL(-1.8, gy, -1.8, -1.1, gy, -1.8, 0.92, 0.68, 0.34);
+    addL(-1.8, gy, -1.8, -1.8, gy+0.7, -1.8, 0.45, 0.85, 0.62);
+    addL(-1.8, gy, -1.8, -1.8, gy, -1.1, 0.38, 0.84, 0.96);
+    gridCount = lines.length / 6;
+    vaoGrid = gl.createVertexArray();
+    gl.bindVertexArray(vaoGrid);
+    const vboG = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboG);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lines), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+    gl.bindVertexArray(null);
+  }
+
+  function mat4Perspective(fov, asp, near, far) {
+    const f = 1 / Math.tan(fov * 0.5), nf = 1 / (near - far);
+    return new Float32Array([f/asp,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+  }
+  function mat4LookAt(eye, ctr, up) {
+    let zx=eye[0]-ctr[0], zy=eye[1]-ctr[1], zz=eye[2]-ctr[2];
+    let l=Math.hypot(zx,zy,zz)||1; zx/=l; zy/=l; zz/=l;
+    let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx;
+    l=Math.hypot(xx,xy,xz)||1; xx/=l; xy/=l; xz/=l;
+    let yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+    return new Float32Array([
+      xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+      -(xx*eye[0]+xy*eye[1]+xz*eye[2]),
+      -(yx*eye[0]+yy*eye[1]+yz*eye[2]),
+      -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+    ]);
+  }
+  function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+      o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    }
+    return o;
+  }
+
+  // ---------- Left 2D/3D Overview Canvas: 4D Body in (X, Z, W) + Live Tilting Knife ----------
+  function draw4DOverview() {
+    const { ctx, w, h } = fitCanvas(c4);
+    ctx.clearRect(0, 0, w, h);
+    const cx = w * 0.5, cy = h * 0.53, sc = Math.min(w, h) * 0.25;
+    // Isometric projection of (X, W_vertical, Z_depth)
+    const proj = (x, ww, z) => {
+      const px = 0.85 * x - 0.52 * z;
+      const py = 0.26 * x - 0.90 * ww + 0.42 * z;
+      return [cx + px * sc, cy + py * sc];
+    };
+
+    // Draw W-X-Z reference box axes
+    const drawAxis = (a, b, col, label) => {
+      const p0 = proj(...a), p1 = proj(...b);
+      ctx.strokeStyle = col; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+      ctx.fillStyle = col; ctx.font = 'bold 11px Consolas,monospace';
+      ctx.fillText(label, p1[0] + 4, p1[1] + 4);
+    };
+    drawAxis([-1.65, 0, 0], [1.65, 0, 0], 'rgba(235,183,98,0.65)', 'X');
+    drawAxis([0, -1.55, 0], [0, 1.55, 0], 'rgba(100,221,245,0.85)', 'W (第4维)');
+    drawAxis([0, 0, -1.65], [0, 0, 1.65], 'rgba(145,215,195,0.55)', 'Z');
+
+    // Draw translucent layered rings/contours of the 4D object along W
+    const layers = 15;
+    for (let i = 0; i < layers; i++) {
+      const t = i / (layers - 1);
+      const ww = -1.3 + 2.6 * t;
+      const col = t < 0.5
+        ? `rgba(${Math.round(mix(235,245,t*2))},${Math.round(mix(125,205,t*2))},${Math.round(mix(65,125,t*2))},0.38)`
+        : `rgba(${Math.round(mix(245,85,(t-0.5)*2))},${Math.round(mix(205,220,(t-0.5)*2))},${Math.round(mix(125,248,(t-0.5)*2))},0.38)`;
+      ctx.strokeStyle = col; ctx.lineWidth = 1.35;
+
+      if (curModel === 'torus') {
+        // Draw the (Z,W) ring cross-section as two small circles at z = ±sqrt(0.92^2 - ww^2)
+        // Plus draw the full (Z, W) vertical ring silhouette once
+        const r2 = 1.34 * 1.34 - ww * ww;
+        if (r2 > 0) {
+          const zMid = Math.sqrt(Math.max(0, 0.92 * 0.92 - ww * ww));
+          const radX = Math.sqrt(Math.max(0, 0.42 * 0.42 - Math.pow(Math.abs(ww) > 0.92 ? Math.abs(ww) - 0.92 : 0, 2)));
+          const centers = Math.abs(ww) < 0.92 ? [-zMid, zMid] : [0];
+          centers.forEach(zc => {
+            ctx.beginPath();
+            for (let k = 0; k <= 28; k++) {
+              const a = k / 28 * Math.PI * 2;
+              const pt = proj(Math.cos(a) * radX, ww, zc + Math.sin(a) * radX);
+              k ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]);
+            }
+            ctx.stroke();
+          });
+        }
+      } else if (curModel === 'branch') {
+        const sep = unit((ww + 0.95) / 1.87) * 0.92;
+        const rad = 0.40 * Math.sqrt(Math.max(0.05, 1 - Math.pow(ww / 1.38, 4)));
+        const xs = sep > 0.1 ? [-sep, sep] : [0];
+        xs.forEach(xc => {
+          ctx.beginPath();
+          for (let k = 0; k <= 24; k++) {
+            const a = k / 24 * Math.PI * 2;
+            const pt = proj(xc + Math.cos(a) * rad, ww, Math.sin(a) * rad);
+            k ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]);
+          }
+          ctx.stroke();
+        });
+      } else if (curModel === 'sphere') {
+        const r = Math.sqrt(Math.max(0, 1.24 * 1.24 - ww * ww));
+        if (r > 0.04) {
+          ctx.beginPath();
+          for (let k = 0; k <= 32; k++) {
+            const a = k / 32 * Math.PI * 2;
+            const pt = proj(Math.cos(a) * r, ww, Math.sin(a) * r);
+            k ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]);
+          }
+          ctx.stroke();
+        }
+      } else {
+        // Room rectangular footprint at each W (matching WS = 0.48 & SC = 0.235)
+        const realW = ww / 0.48;
+        if (Math.abs(realW) <= 2.55) {
+          const s = knot(realW);
+          const bend = Math.sin(1.28 * realW), flare = 1 - Math.cos(realW * 1.34);
+          const rx = s.rx * 0.235, cxr = s.cx * 0.235;
+          const fz = (-4.35 + 0.67 * bend - 0.27 * flare + 1.2) * 0.235;
+          const bz = (2.35 + 0.29 * flare - 0.19 * bend + 1.2) * 0.235;
+          const pts = [[cxr-rx,ww,fz],[cxr+rx,ww,fz],[cxr+rx,ww,bz],[cxr-rx,ww,bz]].map(p => proj(...p));
+          ctx.beginPath();
+          pts.forEach((p, idx) => idx ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+          ctx.closePath(); ctx.stroke();
+        }
+      }
+    }
+
+    // For Torus, also highlight the big vertical ring in the Z-W plane so it's unmistakable!
+    if (curModel === 'torus') {
+      ctx.strokeStyle = 'rgba(255,220,150,0.48)'; ctx.lineWidth = 1.6;
+      for (const rad of [0.92 - 0.42, 0.92 + 0.42]) {
+        ctx.beginPath();
+        for (let k = 0; k <= 48; k++) {
+          const a = k / 48 * Math.PI * 2;
+          const pt = proj(0, Math.sin(a) * rad, Math.cos(a) * rad);
+          k ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]);
+        }
+        ctx.stroke();
+      }
+    }
+
+    // Draw the live cutting hyperplane (tilted by volXW, shifted by volW)
+    const offNorm = curModel === 'room' ? volW * 0.48 : volW;
+    const th = volXW * Math.PI / 180;
+    const c = Math.cos(th), s = Math.sin(th);
+    // Tangent along slice in X-W plane is (cos th, -sin th), normal is (sin th, cos th)
+    const bx = offNorm * s, bw = offNorm * c;
+    const S = 1.55;
+    const corners = [
+      [bx - S*c, bw + S*s, -S],
+      [bx + S*c, bw - S*s, -S],
+      [bx + S*c, bw - S*s,  S],
+      [bx - S*c, bw + S*s,  S]
+    ].map(p => proj(...p));
+    ctx.beginPath();
+    corners.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,212,120,0.12)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,207,116,0.78)';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // ===== HIGHLIGHT EXACT INTERSECTION CROSS-SECTION ON THE HYPERPLANE =====
+    if (curModel !== 'room') {
+      const axes = volBasis();
+      const e0 = axes[0], e2 = axes[2], nn = axes[3];
+      const MN = 48, MP = MN + 1, B = 1.52, st = (2 * B) / MN;
+      const fld = new Float32Array(MP * MP);
+      const pxArr = new Float32Array(MP * MP), pyArr = new Float32Array(MP * MP);
+      for (let iz = 0; iz <= MN; iz++) {
+        const z = -B + iz * st;
+        for (let iu = 0; iu <= MN; iu++) {
+          const u = -B + iu * st;
+          const wx = volW * nn[0] + u * e0[0] + z * e2[0];
+          const wy = volW * nn[1] + u * e0[1] + z * e2[1];
+          const wz = volW * nn[2] + u * e0[2] + z * e2[2];
+          const ww = volW * nn[3] + u * e0[3] + z * e2[3];
+          const idx = iz * MP + iu;
+          fld[idx] = evalSDF(curModel, wx, wy, wz, ww);
+          // Project point on the cutting plane (bx + u*c, bw - u*s, z)
+          const pt = proj(bx + u * c, bw - u * s, z);
+          pxArr[idx] = pt[0]; pyArr[idx] = pt[1];
+        }
+      }
+      // 1) Luminous golden fill for cells inside the cross-section (F <= 0)
+      ctx.fillStyle = 'rgba(255, 206, 96, 0.44)';
+      ctx.beginPath();
+      for (let iz = 0; iz < MN; iz++) {
+        for (let iu = 0; iu < MN; iu++) {
+          const i0 = iz * MP + iu, i1 = i0 + 1, i2 = i0 + MP + 1, i3 = i0 + MP;
+          if (fld[i0] + fld[i1] + fld[i2] + fld[i3] < 0) {
+            ctx.moveTo(pxArr[i0], pyArr[i0]);
+            ctx.lineTo(pxArr[i1], pyArr[i1]);
+            ctx.lineTo(pxArr[i2], pyArr[i2]);
+            ctx.lineTo(pxArr[i3], pyArr[i3]);
+            ctx.closePath();
+          }
+        }
+      }
+      ctx.fill();
+
+      // 2) Exact 2D Marching Squares contour (F = 0) with radiant glow
+      const msEdge = (a, b) => {
+        const t = fld[a] / (fld[a] - fld[b]);
+        return [pxArr[a] + t * (pxArr[b] - pxArr[a]), pyArr[a] + t * (pyArr[b] - pyArr[a])];
+      };
+      const msSegs = [
+        [], [[3,0]], [[0,1]], [[3,1]], [[1,2]], [[3,0],[1,2]], [[0,2]], [[3,2]],
+        [[2,3]], [[2,0]], [[0,1],[2,3]], [[2,1]], [[1,3]], [[1,0]], [[0,3]], []
+      ];
+      ctx.save();
+      ctx.strokeStyle = '#fff6d6';
+      ctx.lineWidth = 2.6;
+      ctx.shadowColor = '#ffb838';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      for (let iz = 0; iz < MN; iz++) {
+        for (let iu = 0; iu < MN; iu++) {
+          const i0 = iz * MP + iu, i1 = i0 + 1, i2 = i0 + MP + 1, i3 = i0 + MP;
+          const m = (fld[i0]<0 ? 1:0) | (fld[i1]<0 ? 2:0) | (fld[i2]<0 ? 4:0) | (fld[i3]<0 ? 8:0);
+          if (!m || m === 15) continue;
+          const verts = [i0, i1, i2, i3];
+          const ePts = [
+            msEdge(verts[0], verts[1]), msEdge(verts[1], verts[2]),
+            msEdge(verts[2], verts[3]), msEdge(verts[3], verts[0])
+          ];
+          for (const [ea, eb] of msSegs[m]) {
+            ctx.moveTo(ePts[ea][0], ePts[ea][1]);
+            ctx.lineTo(ePts[eb][0], ePts[eb][1]);
+          }
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      // Room glowing architectural footprint + solid front wall with door/window gaps!
+      const UN = 96;
+      const floorFront = [], floorBack = [];
+      const wallRuns = [];
+      let curRun = null;
+      for (let i = 0; i <= UN; i++) {
+        const u = -1.52 + 3.04 * (i / UN);
+        const x = bx + u * c, ww = bw - u * s;
+        const realW = ww / 0.48;
+        if (Math.abs(realW) > 2.55) { if (curRun) { wallRuns.push(curRun); curRun = null; } continue; }
+        const st = knot(realW);
+        if (st.f <= 0.01) { if (curRun) { wallRuns.push(curRun); curRun = null; } continue; }
+        const rx = st.rx * 0.235, cxr = st.cx * 0.235;
+        if (x < cxr - rx || x > cxr + rx) { if (curRun) { wallRuns.push(curRun); curRun = null; } continue; }
+        const bend = Math.sin(1.28 * realW), flare = 1 - Math.cos(realW * 1.34);
+        const fz = (-4.35 + 0.67 * bend - 0.27 * flare + 1.2) * 0.235;
+        const bz = (2.35 + 0.29 * flare - 0.19 * bend + 1.2) * 0.235;
+        const pF = proj(x, ww, fz), pB = proj(x, ww, bz);
+        floorFront.push(pF); floorBack.push(pB);
+        // Check if front wall at this x is open (door/window at y=1.35m)
+        const mx = x / 0.235;
+        let inOpening = false;
+        for (const side of [-1, 0, 1]) {
+          const pn = panelOf(st, side);
+          const openR = openingAt(pn, 1.35, st.f);
+          if (Math.abs(mx - pn.center) < openR) { inOpening = true; break; }
+        }
+        if (!inOpening) {
+          if (!curRun) curRun = [];
+          curRun.push(pF);
+        } else if (curRun) {
+          wallRuns.push(curRun); curRun = null;
+        }
+      }
+      if (curRun) wallRuns.push(curRun);
+
+      if (floorFront.length >= 2) {
+        // Luminous highlighted floor cross-section
+        ctx.beginPath();
+        floorFront.forEach((p, idx) => idx ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+        for (let i = floorBack.length - 1; i >= 0; i--) ctx.lineTo(floorBack[i][0], floorBack[i][1]);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255, 206, 96, 0.34)';
+        ctx.fill();
+
+        // Highlighted side walls & back edge
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 232, 165, 0.92)';
+        ctx.lineWidth = 2.2;
+        ctx.shadowColor = '#ffb838'; ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.moveTo(floorFront[0][0], floorFront[0][1]); ctx.lineTo(floorBack[0][0], floorBack[0][1]);
+        const last = floorFront.length - 1;
+        ctx.moveTo(floorFront[last][0], floorFront[last][1]); ctx.lineTo(floorBack[last][0], floorBack[last][1]);
+        ctx.stroke();
+
+        // Blazing bright solid front wall segments (open doors/windows stay clearly dark!)
+        ctx.strokeStyle = '#fff9e0';
+        ctx.lineWidth = 4.2;
+        ctx.shadowColor = '#ffbe3d'; ctx.shadowBlur = 16;
+        for (const run of wallRuns) {
+          if (run.length < 2) continue;
+          ctx.beginPath();
+          run.forEach((p, idx) => idx ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    // Label on the knife (clamped safely inside canvas)
+    ctx.fillStyle = '#ffe6b0';
+    ctx.font = 'bold 11.5px "Microsoft YaHei",sans-serif';
+    const lblX = Math.min(w - 142, Math.max(14, corners[1][0] - 96));
+    const lblY = Math.min(h - 36, Math.max(46, corners[1][1] - 8));
+    ctx.fillText(`切片超平面 (XW=${volXW}°)`, lblX, lblY);
+  }
+
+  function render3D() {
+    if (!gl) { stat3.textContent = '当前浏览器不支持 WebGL2'; return; }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c3.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width * dpr));
+    const h = Math.max(240, Math.round(rect.height * dpr));
+    if (c3.width !== w || c3.height !== h) { c3.width = w; c3.height = h; }
+
+    if (dirtySlice) {
+      rebuildSlice();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vboMesh);
+      gl.bufferData(gl.ARRAY_BUFFER, vBuf.subarray(0, vUsed), gl.DYNAMIC_DRAW);
+    }
+
+    gl.viewport(0, 0, w, h);
+    gl.enable(gl.DEPTH_TEST);
+    gl.clearColor(0.032, 0.068, 0.082, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    const ex = Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+    const ey = Math.sin(camPitch) * camDist;
+    const ez = Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+    const proj = mat4Perspective(42 * Math.PI / 180, w / h, 0.1, 40);
+    const view = mat4LookAt([ex, ey, ez], [0, -0.05, 0], [0, 1, 0]);
+    const vp = mat4Mul(proj, view);
+
+    // Draw reference floor grid
+    gl.useProgram(progLine);
+    gl.uniformMatrix4fv(gl.getUniformLocation(progLine, 'uVP'), false, vp);
+    gl.bindVertexArray(vaoGrid);
+    gl.drawArrays(gl.LINES, 0, gridCount);
+
+    // Draw sliced 3D solid
+    if (triCount > 0) {
+      gl.useProgram(progMesh);
+      gl.uniformMatrix4fv(gl.getUniformLocation(progMesh, 'uVP'), false, vp);
+      gl.uniform3f(gl.getUniformLocation(progMesh, 'uEye'), ex, ey, ez);
+      gl.uniform1f(gl.getUniformLocation(progMesh, 'uColorW'), colorByW ? 1.0 : 0.0);
+      gl.uniform1f(gl.getUniformLocation(progMesh, 'uWire'), showWire ? 1.0 : 0.0);
+      gl.uniform1f(gl.getUniformLocation(progMesh, 'uWScale'), MODELS[curModel].wScale);
+      gl.bindVertexArray(vaoMesh);
+      gl.drawArrays(gl.TRIANGLES, 0, triCount * 3);
+    }
+    gl.bindVertexArray(null);
+
+    stat3.textContent = triCount > 0
+      ? `WebGL2 实时切出 ${triCount.toLocaleString()} 个 3D 三角面 · 求交耗时 ${sliceMs.toFixed(1)} ms`
+      : '当前超平面未切到该 4D 物体（截面积为空，试着把 W 往 0 附近移动）';
+  }
+
+  function syncUI() {
+    const cfg = MODELS[curModel];
+    wIn.min = cfg.wMin; wIn.max = cfg.wMax;
+    wIn.value = volW; wOut.textContent = (volW >= 0 ? '+' : '') + volW.toFixed(2);
+    xwIn.value = volXW; xwOut.textContent = volXW + '°';
+    ywIn.value = volYW; ywOut.textContent = volYW + '°';
+    formulaEl.textContent = cfg.formula;
+    explainEl.innerHTML = cfg.explain;
+    btnColorW.classList.toggle('active', colorByW);
+    btnWire.classList.toggle('active', showWire);
+    btnSpin.classList.toggle('active', autoSpin3D);
+    btnScan.classList.toggle('active', autoScanW);
+    btnScan.textContent = autoScanW ? '⏸ 暂停扫描 W' : '▶ 自动扫描 W';
+    dirtySlice = true;
+    draw4DOverview();
+    render3D();
+  }
+
+  function buildPresets() {
+    presetsEl.innerHTML = '';
+    MODELS[curModel].presets.forEach(pr => {
+      const b = document.createElement('button');
+      b.className = 'btn' + (pr.cyan ? ' cyan' : '');
+      b.textContent = pr.label;
+      b.addEventListener('click', () => {
+        autoScanW = false;
+        volW = pr.w; volXW = pr.xw; volYW = pr.yw;
+        syncUI();
+      });
+      presetsEl.appendChild(b);
+    });
+  }
+
+  modelBtns.forEach(b => b.addEventListener('click', () => {
+    modelBtns.forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    curModel = b.dataset.vol;
+    volW = 0; volXW = 0; volYW = 0;
+    camDist = MODELS[curModel].defaultDist;
+    camYaw = curModel === 'room' ? 0.45 : 0.62;
+    camPitch = curModel === 'room' ? 0.34 : 0.42;
+    colorByW = curModel !== 'room'; // architecture looks super crisp in real material colors first, user can toggle W-color anytime
+    buildPresets();
+    syncUI();
+  }));
+
+  wIn.addEventListener('input', () => { autoScanW = false; volW = +wIn.value; syncUI(); });
+  xwIn.addEventListener('input', () => { volXW = +xwIn.value; syncUI(); });
+  ywIn.addEventListener('input', () => { volYW = +ywIn.value; syncUI(); });
+  btnColorW.addEventListener('click', () => { colorByW = !colorByW; btnColorW.classList.toggle('active', colorByW); render3D(); });
+  btnWire.addEventListener('click', () => { showWire = !showWire; btnWire.classList.toggle('active', showWire); render3D(); });
+  btnSpin.addEventListener('click', () => { autoSpin3D = !autoSpin3D; btnSpin.classList.toggle('active', autoSpin3D); });
+  btnScan.addEventListener('click', () => { autoScanW = !autoScanW; btnScan.classList.toggle('active', autoScanW); btnScan.textContent = autoScanW ? '⏸ 暂停扫描 W' : '▶ 自动扫描 W'; });
+
+  // 3D Orbit Drag & Wheel Zoom
+  let dragging = false, lx = 0, ly = 0;
+  box3.addEventListener('pointerdown', e => {
+    dragging = true; lx = e.clientX; ly = e.clientY;
+    autoSpin3D = false; btnSpin.classList.remove('active');
+    box3.style.cursor = 'grabbing';
+    box3.setPointerCapture(e.pointerId);
+  });
+  box3.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    camYaw -= (e.clientX - lx) * 0.011;
+    camPitch = Math.max(-1.35, Math.min(1.35, camPitch + (e.clientY - ly) * 0.010));
+    lx = e.clientX; ly = e.clientY;
+    render3D();
+  });
+  box3.addEventListener('pointerup', () => { dragging = false; box3.style.cursor = 'grab'; });
+  box3.addEventListener('wheel', e => {
+    e.preventDefault();
+    camDist = Math.max(2.3, Math.min(7.5, camDist + e.deltaY * 0.003));
+    render3D();
+  }, { passive: false });
+
+  window._volTick = dt => {
+    let need = false;
+    if (autoSpin3D && !dragging) { camYaw += dt * 0.42; need = true; }
+    if (autoScanW) {
+      const cfg = MODELS[curModel];
+      const lim = cfg.wMax * 0.92;
+      volW += scanDir * dt * (curModel === 'room' ? 1.15 : 0.78);
+      if (volW > lim) { volW = lim; scanDir = -1; }
+      if (volW < -lim) { volW = -lim; scanDir = 1; }
+      wIn.value = volW.toFixed(2);
+      wOut.textContent = (volW >= 0 ? '+' : '') + volW.toFixed(2);
+      dirtySlice = true;
+      draw4DOverview();
+      need = true;
+    }
+    if (need) render3D();
+  };
+  window._volRedraw = () => { draw4DOverview(); render3D(); };
+
+  buildPresets();
+  syncUI();
+})();
+
+// ==================== Main Animation Loop & Resize ====================
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) * 0.001);
+  lastT = now;
+  if (autoW) {
+    curW += autoDir * dt * 1.15;
+    if (curW > 2.3) { curW = 2.3; autoDir = -1; }
+    if (curW < -2.3) { curW = -2.3; autoDir = 1; }
+    wSlider.value = curW.toFixed(2);
+    drawLab1();
+  }
+  if (pairAnim) {
+    rotState.XW = ((rotState.XW + 28 * dt + 180) % 360 + 360) % 360 - 180;
+    rotState.YZ = ((rotState.YZ - 14 * dt + 180) % 360 + 360) % 360 - 180;
+    syncSliders();
+    drawLab2();
+  }
+  if (window._volTick) window._volTick(dt);
+  drawLab4Sky(now * 0.001);
+  requestAnimationFrame(loop);
+}
+
+function redrawAll() {
+  drawLab1(); drawLab2(); drawLab3A(); drawLab3B(); drawLab4Sky(performance.now() * 0.001);
+  if (window._volRedraw) window._volRedraw();
+}
+addEventListener('resize', redrawAll);
+redrawAll();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

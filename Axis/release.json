@@ -1,0 +1,22 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "seconds": 54,
+  "decoded_frames": 1620,
+  "darkest_mean": 42.19550503578484,
+  "aac_peak_db": -3.2390592098236084,
+  "major_changes": [
+    4.43,
+    4.6,
+    4.53,
+    4.5,
+    4.57,
+    4.47,
+    52.23,
+    27.0,
+    36.0,
+    46.5
+  ],
+  "video_sha256": "75ccadaad412251975b00b82bef1be86aa72d86c665b3cf82acbb423c2eeba0d"
+}

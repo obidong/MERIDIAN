@@ -1,0 +1,34 @@
+{
+  "vertices": 16001,
+  "triangles": 31998,
+  "nonmanifold_vertices": 0,
+  "invalid_edges": 0,
+  "minimum_area": 3.818719778792001e-05,
+  "volume": 1.912404047175475,
+  "disconnected_vertices": 0,
+  "self_intersections": 0,
+  "tip_test_count": 71,
+  "max_tip_error_m": 0.04136674478650093,
+  "euler": 2,
+  "tiny_residue_vertices_removed": 0,
+  "step_m": 0.0178,
+  "seed": 670,
+  "radii_m": {
+    "base": 0.372,
+    "terminal_min": 0.023
+  },
+  "elapsed": 8.6,
+  "quantized": {
+    "vertices": 16001,
+    "triangles": 31998,
+    "nonmanifold_vertices": 0,
+    "invalid_edges": 0,
+    "minimum_area": 4.019260450149886e-05,
+    "volume": 1.9123887236734527,
+    "disconnected_vertices": 0,
+    "self_intersections": 0,
+    "tip_test_count": 71,
+    "max_tip_error_m": 0.04141593351960182,
+    "euler": 2
+  }
+}
